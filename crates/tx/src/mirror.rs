@@ -125,10 +125,17 @@ async fn audio_starter(
 
 async fn read_loop(mut reader: impl AsyncRead + Unpin, shared: Arc<Shared>, mut stop: watch::Receiver<bool>) {
     let mut buf = [0u8; 4096];
+    let started = Instant::now();
     loop {
         tokio::select! {
             read = reader.read(&mut buf) => match read {
                 Ok(0) | Err(_) => {
+                    tracing::debug!(
+                        tras_ms = started.elapsed().as_millis(),
+                        enviados = MirrorStats::get(&shared.stats.sent),
+                        bytes = MirrorStats::get(&shared.stats.bytes),
+                        "el receptor cerró el canal de datos de vídeo"
+                    );
                     if !shared.stopping() {
                         shared.fail("el canal de datos de vídeo se ha cerrado");
                     }
@@ -179,6 +186,11 @@ async fn send_loop<W: AsyncWrite + Unpin>(
                             MirrorStats::add(&shared.stats.keyframes, 1);
                         }
                         if let Some(first) = first_frame.take() {
+                            tracing::debug!(
+                                bytes = sent.bytes,
+                                keyframe = unit.keyframe,
+                                "primer fotograma enviado al receptor"
+                            );
                             let _ = first.send(());
                             heartbeat.reset();
                         }

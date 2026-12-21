@@ -192,7 +192,7 @@ async fn legacy_fairplay_receiver_gets_ekey_in_the_session_setup_and_no_hap_keys
     assert_eq!(control["ekey"].as_data(), Some(&[1u8; 72][..]));
     assert_eq!(control["eiv"].as_data(), Some(&[2u8; 16][..]));
     assert_eq!(control["et"].as_unsigned_integer(), Some(32));
-    assert_eq!(control["sourceVersion"].as_string(), Some(setup::LEGACY_SOURCE_VERSION));
+    assert_eq!(control["sourceVersion"].as_string(), Some(setup::MODERN_SOURCE_VERSION));
     assert_eq!(control["timingProtocol"].as_string(), Some("NTP"));
     let audio = plist_of(&log[1].3);
     let audio_stream = audio["streams"].as_array().unwrap()[0].as_dictionary().unwrap();
@@ -201,7 +201,8 @@ async fn legacy_fairplay_receiver_gets_ekey_in_the_session_setup_and_no_hap_keys
     let video_stream = video["streams"].as_array().unwrap()[0].as_dictionary().unwrap();
     assert_eq!(video_stream["type"].as_unsigned_integer(), Some(110));
     assert!(video_stream["streamConnectionID"].as_unsigned_integer().is_some());
-    assert!(!video_stream.contains_key("shk") && !video_stream.contains_key("shiv"));
+    assert!(!video_stream.contains_key("shk"));
+    assert_eq!(video_stream["shiv"].as_data(), Some(&[2u8; 16][..]));
     let _ = std::fs::remove_dir_all(dir);
 }
 

@@ -138,7 +138,9 @@ pub async fn pair_transient(conn: &mut RtspConn, ctx: &PairingContext<'_>, empty
 }
 
 // Original (non-HAP) pairing: raw Ed25519 key exchange, the connection stays in plaintext.
-// Returns the verify secret when the receiver mixes it into the FairPlay key.
+// The verify secret is always mixed into the FairPlay key below: Apple's legacy pairing sends
+// X-Apple-PD: 1 on every raw pair-verify, even when the receiver advertises feature 27 or is a
+// software receiver such as UxPlay.
 pub async fn pair_legacy_raw(conn: &mut RtspConn, ctx: &PairingContext<'_>) -> Result<Option<[u8; 32]>> {
     let mut client = PairClient::new(ctx.identity);
     let keys = drive(conn, "pair-setup", "/pair-setup", &[], |reply| client.pair_setup_legacy(reply)).await?;
@@ -147,22 +149,16 @@ pub async fn pair_legacy_raw(conn: &mut RtspConn, ctx: &PairingContext<'_>) -> R
         .map(|r| r.peer_public_key)
         .or(ctx.info.public_key)
         .ok_or_else(|| Error::Pairing("el receptor no envió su clave pública".into()))?;
-    let mix = legacy_mixes_secret(ctx.info);
-    let headers: Vec<(String, String)> = if mix {
-        vec![("X-Apple-PD".to_owned(), "1".to_owned())]
-    } else {
-        Vec::new()
-    };
+    let headers = raw_verify_headers();
     let keys = drive(conn, "pair-verify", "/pair-verify", &headers, |reply| {
         client.pair_verify_legacy(&server_key, reply)
     })
     .await?;
-    Ok(mix.then_some(keys.shared_secret))
+    Ok(Some(keys.shared_secret))
 }
 
-// Receivers advertising the original pairing (feature 27) use the unmixed FairPlay key.
-pub fn legacy_mixes_secret(info: &ReceiverInfo) -> bool {
-    !info.supports_legacy_pairing()
+fn raw_verify_headers() -> [(String, String); 1] {
+    [("X-Apple-PD".to_owned(), "1".to_owned())]
 }
 
 pub struct PinPairing {
@@ -249,7 +245,15 @@ mod tests {
     #[test]
     fn legacy_receivers_without_transient_use_raw_pairing_then_fairplay() {
         assert_eq!(plan(&legacy_receiver(), false), [Method::LegacyRaw, Method::FairPlayOnly]);
-        assert!(!legacy_mixes_secret(&legacy_receiver()));
+    }
+
+    #[test]
+    fn raw_pair_verify_always_requests_key_mixing() {
+        // Feature 27 is also advertised by receivers (such as Xiaomi TVs) whose raw pair-verify
+        // still mixes the shared secret into the FairPlay key.
+        let legacy = legacy_receiver();
+        assert!(legacy.supports_legacy_pairing());
+        assert_eq!(raw_verify_headers(), [("X-Apple-PD".to_owned(), "1".to_owned())]);
     }
 
     #[test]

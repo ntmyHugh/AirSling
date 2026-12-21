@@ -107,11 +107,7 @@ async fn start_with(session: &mut Session, options: MirrorOptions, spawn: VideoS
             ));
         }
     };
-    let source_version = if security.is_legacy() {
-        setup::LEGACY_SOURCE_VERSION
-    } else {
-        setup::MODERN_SOURCE_VERSION
-    };
+    let source_version = setup::MODERN_SOURCE_VERSION;
     let audio_id = rand::random::<u64>() >> 1;
     let device_id = session.identity.device_id_string();
     let session_uuid = uuid::Uuid::new_v4().to_string();
@@ -387,15 +383,21 @@ async fn run(mut plan: Plan<'_>, audio_id: u64, conn: &mut RtspConn, accepted: &
     tracing::debug!(?audio_ports, "puertos de audio del receptor");
 
     tracing::info!("SETUP del vídeo…");
-    let stream_keys = match &plan.security {
-        Security::Modern { secret } => Some(control_keys_from(secret)?),
-        Security::Legacy { .. } => None,
+    let (video_shk, video_shiv) = match &plan.security {
+        Security::Modern { secret } => {
+            let (shk, shiv) = control_keys_from(secret)?;
+            (Some(shk[..16].to_vec()), Some(shiv[..16].to_vec()))
+        }
+        // FairPlay receivers take the key from the session root but still need the
+        // FairPlay IV in the video descriptor; sending shk again would leak the derived key.
+        Security::Legacy { eiv, .. } => (None, Some(eiv.to_vec())),
     };
     let video_uri = format!("rtsp://{}:{}/{video_id}", peer.ip(), peer.port());
     let video_dict = mirror_setup::streams_only(mirror_setup::video_stream(
         video_id,
         VIDEO_LATENCY.as_millis() as u64,
-        stream_keys.as_ref().map(|(shk, shiv)| (&shk[..16], &shiv[..16])),
+        video_shk.as_deref(),
+        video_shiv.as_deref(),
     ));
     let response = setup_request(conn, &video_uri, video_dict).await?;
     ensure_ok("SETUP del vídeo", &response)?;

@@ -127,7 +127,12 @@ pub fn screen_audio_stream(
     s
 }
 
-pub fn video_stream(stream_connection_id: u64, latency_ms: u64, key: Option<(&[u8], &[u8])>) -> Dictionary {
+pub fn video_stream(
+    stream_connection_id: u64,
+    latency_ms: u64,
+    shk: Option<&[u8]>,
+    shiv: Option<&[u8]>,
+) -> Dictionary {
     let mut s = Dictionary::new();
     s.insert("type".into(), uint(STREAM_TYPE_VIDEO));
     s.insert("streamConnectionID".into(), uint(stream_connection_id));
@@ -141,8 +146,10 @@ pub fn video_stream(stream_connection_id: u64, latency_ms: u64, key: Option<(&[u
         })
         .collect();
     s.insert("timestampInfo".into(), Value::Array(info));
-    if let Some((shk, shiv)) = key {
+    if let Some(shk) = shk {
         s.insert("shk".into(), Value::Data(shk.to_vec()));
+    }
+    if let Some(shiv) = shiv {
         s.insert("shiv".into(), Value::Data(shiv.to_vec()));
     }
     s
@@ -330,7 +337,7 @@ mod tests {
     fn video_descriptor_matches_doubletake() {
         let shk = [1u8; 16];
         let shiv = [2u8; 16];
-        let s = video_stream(99, 75, Some((&shk, &shiv)));
+        let s = video_stream(99, 75, Some(&shk), Some(&shiv));
         assert_eq!(sorted_keys(&s), ["latencyMs", "shiv", "shk", "streamConnectionID", "timestampInfo", "type"]);
         assert_eq!(s["type"].as_unsigned_integer(), Some(110));
         assert_eq!(s["latencyMs"].as_unsigned_integer(), Some(75));
@@ -342,7 +349,10 @@ mod tests {
             .collect();
         assert_eq!(names, ["SubSu", "BePxT", "AfPxT", "BefEn", "EmEnc"]);
         assert_eq!(s["shk"].as_data(), Some(&shk[..]));
-        assert!(!video_stream(1, 1, None).contains_key("shk"));
+        let legacy = video_stream(1, 1, None, Some(&shiv));
+        assert!(!legacy.contains_key("shk"));
+        assert_eq!(legacy["shiv"].as_data(), Some(&shiv[..]));
+        assert!(!video_stream(1, 1, None, None).contains_key("shiv"));
     }
 
     #[test]
