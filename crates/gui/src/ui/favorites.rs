@@ -334,7 +334,7 @@ impl App {
             return;
         }
         let make = |instance: &str, model: &str, address: &str, id: &str| {
-            let device = rustplay_core::mdns::DiscoveredDevice {
+            let device = airsling_core::mdns::DiscoveredDevice {
                 instance: instance.to_owned(),
                 service_type: String::from("_airplay._tcp"),
                 host: String::new(),

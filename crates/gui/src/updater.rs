@@ -22,7 +22,7 @@ use crate::update::Asset;
 // Asks the main window to exit once the installer has been started.
 pub const WM_QUIT_FOR_UPDATE: u32 = WM_APP + 30;
 
-// Inno Setup flags; keep them consistent with packaging/inno/RustPlay.iss (CloseApplications=yes).
+// Inno Setup flags; keep them consistent with packaging/inno/AirSling.iss (CloseApplications=yes).
 const INNO_SILENT: &str = "/SILENT /CLOSEAPPLICATIONS /RESTARTAPPLICATIONS";
 const INNO_NORMAL: &str = "/CLOSEAPPLICATIONS /RESTARTAPPLICATIONS";
 
@@ -42,18 +42,18 @@ pub enum InstallerKind {
 
 fn installer_kind(name: &str) -> Option<InstallerKind> {
     let lower = name.to_ascii_lowercase();
-    if lower.starts_with("rustplay-setup-") && lower.ends_with(".exe") {
+    if lower.starts_with("airsling-setup-") && lower.ends_with(".exe") {
         Some(InstallerKind::Exe)
-    } else if lower.starts_with("rustplay") && lower.ends_with(".msi") {
+    } else if lower.starts_with("airsling") && lower.ends_with(".msi") {
         Some(InstallerKind::Msi)
-    } else if lower.starts_with("rustplay") && (lower.ends_with(".msix") || lower.ends_with(".msixbundle")) {
+    } else if lower.starts_with("airsling") && (lower.ends_with(".msix") || lower.ends_with(".msixbundle")) {
         Some(InstallerKind::Msix)
     } else {
         None
     }
 }
 
-// The installer asset of a release: the Inno Setup `RustPlay-Setup-*.exe` first, then an MSI, then
+// The installer asset of a release: the Inno Setup `AirSling-Setup-*.exe` first, then an MSI, then
 // an MSIX. Everything else (portable zip, symbols, signatures...) is ignored.
 pub fn pick_installer(assets: &[Asset]) -> Option<(&Asset, InstallerKind)> {
     [InstallerKind::Exe, InstallerKind::Msi, InstallerKind::Msix]
@@ -266,7 +266,7 @@ enum Hop {
 // One GET without automatic redirects; a 2xx body goes to `sink`.
 fn get_once(url: &Url, limit: u64, progress: &Progress, sink: &mut dyn Write) -> Result<Hop, FetchError> {
     let net = |what: &str, e: windows::core::Error| FetchError::Network(format!("{what}: {e}"));
-    let agent = HSTRING::from(format!("RustPlay/{}", env!("CARGO_PKG_VERSION")));
+    let agent = HSTRING::from(format!("AirSling/{}", env!("CARGO_PKG_VERSION")));
     // The loopback test server must not go through a proxy.
     let access = if url.host == "127.0.0.1" { WINHTTP_ACCESS_TYPE_NO_PROXY } else { WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY };
     // SAFETY: every handle is wrapped in `Handle` and closed on drop; buffers outlive the calls.
@@ -416,7 +416,7 @@ pub struct Download {
 }
 
 fn temp_dir(version: &str) -> PathBuf {
-    std::env::temp_dir().join(format!("RustPlay-update-{}", safe_file_name(version).unwrap_or_else(|| String::from("new"))))
+    std::env::temp_dir().join(format!("AirSling-update-{}", safe_file_name(version).unwrap_or_else(|| String::from("new"))))
 }
 
 // Starts the download on its own thread; `notify` (WM_BACKEND) is posted to `hwnd` when it ends.
@@ -431,7 +431,7 @@ pub fn spawn(assets: &[Asset], version: &str, hwnd: HWND, notify: u32) -> Option
     let hwnd = hwnd.0 as isize;
     let file = installer.name.clone();
     std::thread::Builder::new()
-        .name(String::from("rustplay-download"))
+        .name(String::from("airsling-download"))
         .spawn(move || {
             tracing::info!("descargando la actualización {file} de {url}");
             let allow = |u: &Url| is_allowed_download_url(u);
@@ -451,7 +451,7 @@ pub fn spawn(assets: &[Asset], version: &str, hwnd: HWND, notify: u32) -> Option
     Some((Download { progress, rx }, kind))
 }
 
-// Starts the installer (Windows asks for elevation itself). The caller then exits RustPlay.
+// Starts the installer (Windows asks for elevation itself). The caller then exits AirSling.
 pub fn launch(path: &Path, kind: InstallerKind, silent: bool) -> bool {
     let file: Vec<u16> = path.as_os_str().to_string_lossy().encode_utf16().chain(std::iter::once(0)).collect();
     let args: Vec<u16> = install_args(kind, silent).encode_utf16().chain(std::iter::once(0)).collect();
@@ -488,28 +488,28 @@ mod tests {
     #[test]
     fn installer_selection() {
         let assets = [
-            asset("RustPlay-1.0-portable.zip"),
+            asset("AirSling-1.0-portable.zip"),
             asset("SHA256SUMS"),
-            asset("RustPlay-Setup-1.0.exe.sig"),
+            asset("AirSling-Setup-1.0.exe.sig"),
             asset("other.msi"),
-            asset("RustPlay.msix"),
-            asset("RustPlay-Setup-1.0.exe"),
-            asset("RustPlay-1.0.msi"),
+            asset("AirSling.msix"),
+            asset("AirSling-Setup-1.0.exe"),
+            asset("AirSling-1.0.msi"),
         ];
         let (picked, kind) = pick_installer(&assets).unwrap();
-        assert_eq!((picked.name.as_str(), kind), ("RustPlay-Setup-1.0.exe", InstallerKind::Exe));
+        assert_eq!((picked.name.as_str(), kind), ("AirSling-Setup-1.0.exe", InstallerKind::Exe));
         let (picked, kind) = pick_installer(&assets[..5]).unwrap();
-        assert_eq!((picked.name.as_str(), kind), ("RustPlay.msix", InstallerKind::Msix));
-        assert!(pick_installer(&[asset("RustPlay-1.0-portable.zip"), asset("tool.exe"), asset("RustPlay-Setup-1.0.exe.sig")]).is_none());
-        assert!(pick_installer(&[asset("rustplay-setup-2.exe")]).is_some());
+        assert_eq!((picked.name.as_str(), kind), ("AirSling.msix", InstallerKind::Msix));
+        assert!(pick_installer(&[asset("AirSling-1.0-portable.zip"), asset("tool.exe"), asset("AirSling-Setup-1.0.exe.sig")]).is_none());
+        assert!(pick_installer(&[asset("airsling-setup-2.exe")]).is_some());
     }
 
     #[test]
     fn checksum_asset_selection() {
-        let assets = [asset("SHA256SUMS"), asset("RustPlay-Setup-1.0.exe.sha256"), asset("RustPlay-Setup-1.0.exe")];
-        assert_eq!(pick_checksum_asset(&assets, "RustPlay-Setup-1.0.exe").unwrap().name, "RustPlay-Setup-1.0.exe.sha256");
-        assert_eq!(pick_checksum_asset(&assets[..1], "RustPlay-Setup-1.0.exe").unwrap().name, "SHA256SUMS");
-        assert!(pick_checksum_asset(&assets[2..], "RustPlay-Setup-1.0.exe").is_none());
+        let assets = [asset("SHA256SUMS"), asset("AirSling-Setup-1.0.exe.sha256"), asset("AirSling-Setup-1.0.exe")];
+        assert_eq!(pick_checksum_asset(&assets, "AirSling-Setup-1.0.exe").unwrap().name, "AirSling-Setup-1.0.exe.sha256");
+        assert_eq!(pick_checksum_asset(&assets[..1], "AirSling-Setup-1.0.exe").unwrap().name, "SHA256SUMS");
+        assert!(pick_checksum_asset(&assets[2..], "AirSling-Setup-1.0.exe").is_none());
     }
 
     #[test]
@@ -557,9 +557,9 @@ mod tests {
     #[test]
     fn checksum_parsing() {
         let digest = parse_hex_digest(HEX).unwrap();
-        let sums = format!("{HEX}  RustPlay-Setup-1.0.exe\n{} *other.zip\r\n\nnot a line\n", "00".repeat(32));
-        assert_eq!(expected_digest(&sums, "RustPlay-Setup-1.0.exe", false), Some(digest));
-        assert_eq!(expected_digest(&sums, "rustplay-setup-1.0.EXE", false), Some(digest));
+        let sums = format!("{HEX}  AirSling-Setup-1.0.exe\n{} *other.zip\r\n\nnot a line\n", "00".repeat(32));
+        assert_eq!(expected_digest(&sums, "AirSling-Setup-1.0.exe", false), Some(digest));
+        assert_eq!(expected_digest(&sums, "airsling-setup-1.0.EXE", false), Some(digest));
         assert_eq!(expected_digest(&sums, "other.zip", false), Some([0; 32]));
         assert_eq!(expected_digest(&sums, "missing.exe", false), None);
         // `*` binary marker and a path in front of the name.
@@ -574,7 +574,7 @@ mod tests {
 
     #[test]
     fn file_verification() {
-        let dir = std::env::temp_dir().join(format!("rustplay-updater-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("airsling-updater-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("abc.bin");
         std::fs::write(&path, b"abc").unwrap();
@@ -586,7 +586,7 @@ mod tests {
 
     #[test]
     fn safe_names_and_flags() {
-        assert_eq!(safe_file_name("RustPlay-Setup-1.0.exe").as_deref(), Some("RustPlay-Setup-1.0.exe"));
+        assert_eq!(safe_file_name("AirSling-Setup-1.0.exe").as_deref(), Some("AirSling-Setup-1.0.exe"));
         for bad in ["", "../x.exe", "a b.exe", "a\\b.exe", ".hidden", "a;b"] {
             assert_eq!(safe_file_name(bad), None, "{bad}");
         }
@@ -661,7 +661,7 @@ mod tests {
     fn verified_download_end_to_end() {
         let port = server(b"abc");
         let base = format!("http://127.0.0.1:{port}");
-        let dir = std::env::temp_dir().join(format!("rustplay-dl-{port}"));
+        let dir = std::env::temp_dir().join(format!("airsling-dl-{port}"));
         let progress = Progress::default();
         // The digest in /sums is the one of "abc".
         let ready = download_verified("a.exe", &format!("{base}/ok"), Some((&format!("{base}/sums"), false)), &dir, &loopback, &progress);

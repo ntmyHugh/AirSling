@@ -13,9 +13,9 @@ use windows::core::{HSTRING, PCWSTR, w};
 pub const BACKGROUND_FLAG: &str = "--background";
 
 const RUN_KEY: PCWSTR = w!("Software\\Microsoft\\Windows\\CurrentVersion\\Run");
-const VALUE: PCWSTR = w!("RustPlay");
+const VALUE: PCWSTR = w!("AirSling");
 // Must match the desktop:StartupTask TaskId in packaging/msix/AppxManifest.xml.
-const TASK_ID: &str = "RustPlayStartup";
+const TASK_ID: &str = "AirSlingStartup";
 
 // True when running from the MSIX package (Microsoft Store), where the Run key is virtualised
 // and start-up goes through a StartupTask declared in the manifest instead.
@@ -34,7 +34,7 @@ pub fn is_store_install() -> bool {
 }
 
 pub fn is_portable() -> bool {
-    rustplay_core::identity::is_portable()
+    airsling_core::identity::is_portable()
 }
 
 // Whether this launch comes from signing in to Windows, so the window should stay hidden.
@@ -67,7 +67,7 @@ pub fn is_enabled() -> bool {
     found
 }
 
-// Registers RustPlay to start hidden in the notification area when the user signs in.
+// Registers AirSling to start hidden in the notification area when the user signs in.
 pub fn set(enabled: bool) -> bool {
     // The portable build never writes to the registry.
     if is_portable() {

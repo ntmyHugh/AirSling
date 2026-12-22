@@ -79,9 +79,9 @@ fn main() {
     if preview_dir.is_none() {
     unsafe {
         // The handle stays open for the life of the process.
-        let _mutex = CreateMutexW(None, false, w!(r"Local\RustPlay.SingleInstance"));
+        let _mutex = CreateMutexW(None, false, w!(r"Local\AirSling.SingleInstance"));
         if GetLastError() == ERROR_ALREADY_EXISTS {
-            if !background && let Ok(existing) = FindWindowW(w!("RustPlayWindow"), None) {
+            if !background && let Ok(existing) = FindWindowW(w!("AirSlingWindow"), None) {
                 let _ = PostMessageW(Some(existing), tray::WM_SHOW_APP, WPARAM(0), LPARAM(0));
             }
             return;
@@ -89,7 +89,7 @@ fn main() {
     }
     }
     privacy::set_hide_ips(settings::Settings::load().hide_ips);
-    // The preview must not truncate the log of a RustPlay that is already running.
+    // The preview must not truncate the log of a AirSling that is already running.
     match &preview_dir {
         None => init_logging(None),
         Some(dir) => {
@@ -101,21 +101,21 @@ fn main() {
             }));
         }
     }
-    let forced = if preview_dir.is_some() { std::env::var("RUSTPLAY_PREVIEW_LANG").ok().and_then(|v| v.parse::<usize>().ok()) } else { None };
+    let forced = if preview_dir.is_some() { std::env::var("AIRSLING_PREVIEW_LANG").ok().and_then(|v| v.parse::<usize>().ok()) } else { None };
     i18n::apply(forced.unwrap_or_else(|| settings::Settings::load().language));
     tray::allow_dark_menus();
     if preview_dir.is_none() {
         notify::init_identity();
     }
-    tracing::info!("RustPlay {} iniciado{}", env!("CARGO_PKG_VERSION"), if background { " en segundo plano" } else { "" });
+    tracing::info!("AirSling {} iniciado{}", env!("CARGO_PKG_VERSION"), if background { " en segundo plano" } else { "" });
     unsafe {
         let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
     }
     if let Err(e) = run(background, preview_dir) {
-        tracing::error!("RustPlay no pudo iniciarse: {e}");
+        tracing::error!("AirSling no pudo iniciarse: {e}");
         let text: Vec<u16> = i18n::tf("error.startup", &[("error", &e)]).encode_utf16().chain(std::iter::once(0)).collect();
         unsafe {
-            MessageBoxW(None, PCWSTR(text.as_ptr()), w!("RustPlay"), MB_ICONERROR);
+            MessageBoxW(None, PCWSTR(text.as_ptr()), w!("AirSling"), MB_ICONERROR);
         }
     }
 }
@@ -124,9 +124,9 @@ fn init_logging(path: Option<std::path::PathBuf>) {
     let path = match path {
         Some(path) => path,
         None => {
-            let Some(dir) = rustplay_core::identity::data_dir().ok() else { return };
+            let Some(dir) = airsling_core::identity::data_dir().ok() else { return };
             let _ = std::fs::create_dir_all(&dir);
-            dir.join("rustplay.log")
+            dir.join("airsling.log")
         }
     };
     // The previous run's log is kept (as .old.log), so what happened before a restart can still
@@ -136,7 +136,7 @@ fn init_logging(path: Option<std::path::PathBuf>) {
     use tracing::Level;
     use tracing_subscriber::filter::{EnvFilter, Targets};
     use tracing_subscriber::prelude::*;
-    let filter = std::env::var("RUSTPLAY_LOG").unwrap_or_else(|_| String::from("info"));
+    let filter = std::env::var("AIRSLING_LOG").unwrap_or_else(|_| String::from("info"));
     let file_layer = tracing_subscriber::fmt::layer()
         .with_ansi(false)
         .with_target(false)
@@ -144,10 +144,10 @@ fn init_logging(path: Option<std::path::PathBuf>) {
         .with_filter(EnvFilter::new(filter));
     let live = Targets::new()
         .with_default(Level::INFO)
-        .with_target("rustplay_core", Level::DEBUG)
-        .with_target("rustplay_rx", Level::DEBUG)
-        .with_target("rustplay_tx", Level::DEBUG)
-        .with_target("RustPlay", Level::DEBUG);
+        .with_target("airsling_core", Level::DEBUG)
+        .with_target("airsling_rx", Level::DEBUG)
+        .with_target("airsling_tx", Level::DEBUG)
+        .with_target("AirSling", Level::DEBUG);
     let _ = tracing_subscriber::registry()
         .with(file_layer)
         .with(logbuf::LiveLayer.with_filter(live))
@@ -170,14 +170,14 @@ fn run(background: bool, preview_dir: Option<std::path::PathBuf>) -> windows::co
             hIcon: icon(GetSystemMetrics(SM_CXICON)).unwrap_or_default(),
             hIconSm: icon(GetSystemMetrics(SM_CXSMICON)).unwrap_or_default(),
             hCursor: LoadCursorW(None, IDC_ARROW)?,
-            lpszClassName: w!("RustPlayWindow"),
+            lpszClassName: w!("AirSlingWindow"),
             ..Default::default()
         };
         RegisterClassExW(&class);
         let hwnd = CreateWindowExW(
             WS_EX_NOREDIRECTIONBITMAP,
-            w!("RustPlayWindow"),
-            w!("RustPlay"),
+            w!("AirSlingWindow"),
+            w!("AirSling"),
             WS_OVERLAPPEDWINDOW,
             CW_USEDEFAULT,
             CW_USEDEFAULT,
@@ -691,7 +691,7 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: 
             window.redraw(hwnd);
             unsafe { DefWindowProcW(hwnd, msg, wparam, lparam) }
         }
-        // Windows is signing out or an installer asks RustPlay to close (Restart Manager).
+        // Windows is signing out or an installer asks AirSling to close (Restart Manager).
         WM_QUERYENDSESSION => LRESULT(1),
         WM_ENDSESSION => {
             if wparam.0 != 0 {

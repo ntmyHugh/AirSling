@@ -6,8 +6,8 @@ use std::time::Duration;
 
 use bytes::{Bytes, BytesMut};
 use plist::{Dictionary, Value};
-use rustplay_core::media::player::{PlaybackStatus, PlayerCommand, StartAt};
-use rustplay_core::rtsp::{ClientCodec, Headers, Protocol, Request, Response, ServerCodec};
+use airsling_core::media::player::{PlaybackStatus, PlayerCommand, StartAt};
+use airsling_core::rtsp::{ClientCodec, Headers, Protocol, Request, Response, ServerCodec};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
 use tokio::sync::mpsc;
@@ -82,7 +82,7 @@ async fn rig(enabled: bool) -> Rig {
     Rig { hub, probe, addr, _events: events_rx, cancel }
 }
 
-// What rustplay-rx's connection loop does with the hub, minus pairing and RTSP.
+// What airsling-rx's connection loop does with the hub, minus pairing and RTSP.
 async fn serve(mut stream: TcpStream, peer: std::net::SocketAddr, hub: Arc<Hub>, cancel: CancellationToken) {
     let mut codec = ServerCodec;
     let mut inbound = BytesMut::new();

@@ -1,5 +1,5 @@
-use rustplay_core::Result;
-use rustplay_core::crypto::stream::AudioSealer;
+use airsling_core::Result;
+use airsling_core::crypto::stream::AudioSealer;
 
 use crate::rtp::{HEADER_LEN, Protector};
 

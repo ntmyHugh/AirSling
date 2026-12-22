@@ -89,7 +89,7 @@ impl PhotoViewer {
         let (init_tx, init_rx) = mpsc::channel::<std::result::Result<(), String>>();
         let worker_shared = Arc::clone(&shared);
         let thread = std::thread::Builder::new()
-            .name("rustplay-photos".into())
+            .name("airsling-photos".into())
             .spawn(move || {
                 match Worker::new(options) {
                     Ok(mut worker) => {
@@ -392,7 +392,7 @@ unsafe fn fit_to_picture(hwnd: HWND, (pw, ph): (f64, f64)) {
     }
 }
 
-// The executable's icon resource 1 (RustPlay's logo), if it has one.
+// The executable's icon resource 1 (AirSling's logo), if it has one.
 fn app_icon(instance: windows::Win32::Foundation::HINSTANCE, size: i32) -> HICON {
     // SAFETY: carga de un recurso del propio módulo; un fallo deja el icono por defecto.
     unsafe {
@@ -406,7 +406,7 @@ fn create_window(title: &str, ui: &Arc<Ui>) -> Result<HWND> {
     // SAFETY: registro de clase y creación de ventana en el hilo propietario.
     unsafe {
         let hinst = GetModuleHandleW(None)?;
-        let class = w!("RustPlayPhotoWindow");
+        let class = w!("AirSlingPhotoWindow");
         let wc = WNDCLASSEXW {
             cbSize: size_of::<WNDCLASSEXW>() as u32,
             style: CS_DBLCLKS,
@@ -964,7 +964,7 @@ mod tests {
     // Opens a real window; skipped where there is no GPU. Never fullscreen, never on top.
     #[test]
     fn viewer_opens_shows_and_closes() {
-        let options = PhotoOptions { title: "RustPlay test".into(), controls: true, ..Default::default() };
+        let options = PhotoOptions { title: "AirSling test".into(), controls: true, ..Default::default() };
         let Ok(viewer) = PhotoViewer::open(options) else {
             eprintln!("sin GPU o escritorio: se omite la prueba del visor");
             return;

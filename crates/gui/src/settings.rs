@@ -17,8 +17,8 @@ pub const KEEP_KEYS: [&str; 4] = [
     "receive.settings.keep.5min",
     "receive.settings.keep.always",
 ];
-pub fn keep_window(index: usize) -> rustplay_rx::KeepWindow {
-    use rustplay_rx::KeepWindow;
+pub fn keep_window(index: usize) -> airsling_rx::KeepWindow {
+    use airsling_rx::KeepWindow;
     match index {
         0 => KeepWindow::Off,
         1 => KeepWindow::For(std::time::Duration::from_secs(60)),
@@ -32,7 +32,7 @@ pub const ACCENT_KEYS: [&str; 2] = ["settings.accent.brand", "settings.accent.wi
 // Language names are always shown in their own language.
 pub const LANGUAGE_KEYS: [&str; 3] = ["settings.language.system", "Español", "English"];
 
-pub const AUDIO_DELAY_MAX_MS: i32 = rustplay_rx::AUDIO_DELAY_MAX_MS;
+pub const AUDIO_DELAY_MAX_MS: i32 = airsling_rx::AUDIO_DELAY_MAX_MS;
 pub const AUDIO_DELAY_STEP_MS: i32 = 10;
 
 // Rounds to the nearest step inside ±AUDIO_DELAY_MAX_MS.
@@ -113,14 +113,14 @@ pub struct Settings {
     pub receiver_pin: bool,
     pub access_policy: usize,
     pub known_devices: Vec<KnownDevice>,
-    // Empty means the default folder (Videos\RustPlay, Pictures\RustPlay).
+    // Empty means the default folder (Videos\AirSling, Pictures\AirSling).
     pub recordings_dir: String,
     pub screenshots_dir: String,
     pub record_audio: bool,
     pub receiver_app_videos: bool,
     pub receiver_app_photos: bool,
     pub theme: usize,
-    // 0: RustPlay orange, 1: the Windows accent colour.
+    // 0: AirSling orange, 1: the Windows accent colour.
     pub accent: usize,
     pub language: usize,
     pub close_to_tray: bool,
@@ -163,7 +163,7 @@ impl Default for Settings {
             receiver_name: std::env::var("COMPUTERNAME")
                 .ok()
                 .filter(|n| !n.is_empty())
-                .unwrap_or_else(|| String::from("RustPlay")),
+                .unwrap_or_else(|| String::from("AirSling")),
             receiver_audio: true,
             receiver_enabled: false,
             receiver_size: 0,
@@ -217,7 +217,7 @@ fn folder_or(custom: &str, default: fn() -> PathBuf) -> PathBuf {
 }
 
 fn path() -> Option<PathBuf> {
-    rustplay_core::identity::data_dir().ok().map(|dir| dir.join("rustplay.plist"))
+    airsling_core::identity::data_dir().ok().map(|dir| dir.join("airsling.plist"))
 }
 
 fn read_device(d: &Dictionary) -> Option<KnownDevice> {
@@ -289,11 +289,11 @@ impl Settings {
     }
 
     pub fn recordings_path(&self) -> PathBuf {
-        folder_or(&self.recordings_dir, rustplay_core::media::recorder::default_recordings_dir)
+        folder_or(&self.recordings_dir, airsling_core::media::recorder::default_recordings_dir)
     }
 
     pub fn screenshots_path(&self) -> PathBuf {
-        folder_or(&self.screenshots_dir, rustplay_core::media::recorder::default_screenshots_dir)
+        folder_or(&self.screenshots_dir, airsling_core::media::recorder::default_screenshots_dir)
     }
 
     pub fn load() -> Self {

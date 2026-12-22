@@ -4,9 +4,9 @@ use std::sync::{Arc, Mutex, MutexGuard, mpsc as std_mpsc};
 use std::thread::JoinHandle;
 use std::time::Duration;
 
-use rustplay_core::media::audio::{AlacEncoder, LoopbackCapture};
-use rustplay_core::ntp::NtpTimestamp;
-use rustplay_core::{Error, Result};
+use airsling_core::media::audio::{AlacEncoder, LoopbackCapture};
+use airsling_core::ntp::NtpTimestamp;
+use airsling_core::{Error, Result};
 use tokio::net::UdpSocket;
 use tokio::sync::{Notify, mpsc, watch};
 use tokio::task::JoinHandle as TaskHandle;
@@ -99,7 +99,7 @@ impl CaptureThread {
         let thread_stop = Arc::clone(&stop);
         let (ready_tx, ready_rx) = std_mpsc::channel::<Result<()>>();
         let handle = std::thread::Builder::new()
-            .name("rustplay-capture".into())
+            .name("airsling-capture".into())
             .spawn(move || capture_loop(&thread_stop, &frames, &mut pool, &depth, &stats, &ready_tx))
             .map_err(Error::Io)?;
         let mut thread = Self {
@@ -224,10 +224,10 @@ pub fn encode_silence() -> Result<Vec<u8>> {
     Ok(out)
 }
 
-// Diagnostic: RUSTPLAY_TX_PCM=1 sends big-endian LPCM (ct=1) instead of ALAC.
+// Diagnostic: AIRSLING_TX_PCM=1 sends big-endian LPCM (ct=1) instead of ALAC.
 pub fn pcm_mode() -> bool {
     static PCM: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *PCM.get_or_init(|| std::env::var_os("RUSTPLAY_TX_PCM").is_some_and(|v| v == "1"))
+    *PCM.get_or_init(|| std::env::var_os("AIRSLING_TX_PCM").is_some_and(|v| v == "1"))
 }
 
 pub struct PipelineParams {
@@ -763,7 +763,7 @@ mod tests {
         assert_eq!(head, playhead);
 
         let mut request = [0u8; 8];
-        rustplay_core::rtp::encode_resend_request(3, 65_535, 2, &mut request);
+        airsling_core::rtp::encode_resend_request(3, 65_535, 2, &mut request);
         rx_control.send_to(&request, control_addr).await.unwrap();
         for (i, wanted) in [65_535u16, 0].into_iter().enumerate() {
             let response = recv(&rx_control).await;

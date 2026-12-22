@@ -177,7 +177,7 @@ pub fn firewall_command(exe: &str) -> Option<String> {
     ))
 }
 
-const RULE_NAME: &str = "RustPlay (asistente)";
+const RULE_NAME: &str = "AirSling (asistente)";
 
 // ---------------------------------------------------------------- mDNS
 
@@ -279,7 +279,7 @@ pub fn probe_port(port: u16) -> PortProbe {
 
 // Plain-text report for support. `describe` returns the localized title and explanation of a result.
 pub fn report(version: &str, results: &[CheckResult], describe: impl Fn(&CheckResult) -> (String, String)) -> String {
-    let mut out = format!("RustPlay {version} - Windows {}\r\n", windows_build());
+    let mut out = format!("AirSling {version} - Windows {}\r\n", windows_build());
     for result in results {
         let tag = match result.status {
             Status::Ok => "OK",
@@ -513,22 +513,22 @@ fn check_firewall() -> CheckResult {
 fn check_mdns() -> CheckResult {
     let registration = (|| -> Result<(), String> {
         let runtime = tokio::runtime::Builder::new_current_thread().enable_all().build().map_err(|e| e.to_string())?;
-        let spec = rustplay_core::mdns::ServiceSpec {
-            instance: format!("RustPlay check {}", std::process::id()),
-            service_type: "_rustplaycheck._tcp",
+        let spec = airsling_core::mdns::ServiceSpec {
+            instance: format!("AirSling check {}", std::process::id()),
+            service_type: "_airslingcheck._tcp",
             port: 7000,
             txt: vec![(String::from("check"), String::from("1"))],
         };
         // Dropping the registration deregisters the service again.
-        runtime.block_on(rustplay_core::mdns::register(spec)).map(drop).map_err(|e| e.to_string())
+        runtime.block_on(airsling_core::mdns::register(spec)).map(drop).map_err(|e| e.to_string())
     })();
     let holders = win::udp_port_holders(5353);
     classify_mdns(registration, &foreign_port_holders(&holders, win::own_pid()))
 }
 
 fn check_gpu() -> CheckResult {
-    use rustplay_core::media::gpu::GpuDevice;
-    use rustplay_core::media::video::{EncoderConfig, H264Decoder, H264Encoder};
+    use airsling_core::media::gpu::GpuDevice;
+    use airsling_core::media::video::{EncoderConfig, H264Decoder, H264Encoder};
     let gpu = match GpuDevice::create() {
         Ok(gpu) => gpu,
         Err(e) => {
@@ -543,7 +543,7 @@ fn check_gpu() -> CheckResult {
 }
 
 fn check_audio() -> CheckResult {
-    let devices = rustplay_core::media::audio::render_devices()
+    let devices = airsling_core::media::audio::render_devices()
         .map(|list| list.into_iter().map(|d| d.name).collect())
         .map_err(|e| e.to_string());
     classify_audio(devices)
@@ -624,7 +624,7 @@ mod tests {
         RuleInfo { app: app.into(), enabled: true, inbound: true, allow, profiles, protocol }
     }
 
-    const EXE: &str = r"C:\Program Files\RustPlay\RustPlay.exe";
+    const EXE: &str = r"C:\Program Files\AirSling\AirSling.exe";
 
     #[test]
     fn public_network_is_a_warning_with_a_fix() {
@@ -682,7 +682,7 @@ mod tests {
 
     #[test]
     fn mdns_findings() {
-        let holders = vec![(4, "svchost.exe".to_owned()), (5, "msedge.exe".to_owned()), (10, "mDNSResponder.exe".to_owned()), (11, "mdnsresponder.exe".to_owned()), (99, "RustPlay.exe".to_owned())];
+        let holders = vec![(4, "svchost.exe".to_owned()), (5, "msedge.exe".to_owned()), (10, "mDNSResponder.exe".to_owned()), (11, "mdnsresponder.exe".to_owned()), (99, "AirSling.exe".to_owned())];
         let foreign = foreign_port_holders(&holders, 99);
         assert_eq!(foreign, vec!["mDNSResponder.exe".to_owned()]);
         assert_eq!(classify_mdns(Ok(()), &foreign).status, Status::Warning);
@@ -739,7 +739,7 @@ mod tests {
         assert_eq!(overall(&results[..2]), Status::Warning);
         assert_eq!(count(&results, Status::Warning), 3);
         let text = report("1.2.3", &results, |r| (format!("{:?}", r.id), r.message.to_owned()));
-        assert!(text.starts_with("RustPlay 1.2.3 - Windows "));
+        assert!(text.starts_with("AirSling 1.2.3 - Windows "));
         assert!(text.contains("[WARNING] Network: setup.network.public\r\n"));
         assert!(text.contains("[PROBLEM] Port: setup.port.busy\r\n"));
         assert_eq!(text.matches("\r\n").count(), 1 + results.len());

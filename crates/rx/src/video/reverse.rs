@@ -5,8 +5,8 @@ use std::sync::Arc;
 
 use bytes::{Bytes, BytesMut};
 use plist::{Dictionary, Value};
-use rustplay_core::Result;
-use rustplay_core::rtsp::{ClientCodec, Headers, Protocol, Request};
+use airsling_core::Result;
+use airsling_core::rtsp::{ClientCodec, Headers, Protocol, Request};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpStream;
 use tokio::sync::mpsc;

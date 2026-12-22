@@ -15,9 +15,9 @@ use std::collections::HashMap;
 use std::net::SocketAddr;
 use std::time::Instant;
 
-use rustplay_core::mdns::DiscoveredDevice;
-use rustplay_rx::{CaptureOptions, MirrorTexts, ReceiverConfig, RxEvent, Scaling, VideoTexts, WindowOptions};
-use rustplay_tx::MirrorOptions;
+use airsling_core::mdns::DiscoveredDevice;
+use airsling_rx::{CaptureOptions, MirrorTexts, ReceiverConfig, RxEvent, Scaling, VideoTexts, WindowOptions};
+use airsling_tx::MirrorOptions;
 use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
 use windows::Win32::Graphics::Direct2D::{ID2D1Bitmap1, ID2D1PathGeometry};
 use windows::Win32::UI::WindowsAndMessaging::{
@@ -527,12 +527,12 @@ impl App {
         let settings = Settings::load();
         let first_run = !settings.onboarding_done;
         let names = crate::monitors::friendly_names();
-        let monitors = rustplay_core::media::capture::list_monitors()
+        let monitors = airsling_core::media::capture::list_monitors()
             .unwrap_or_default()
             .iter()
             .map(|m| MonitorEntry { index: m.index, name: names.get(&m.name).cloned(), width: m.width, height: m.height })
             .collect();
-        let own_id = rustplay_core::identity::Identity::load_or_create()
+        let own_id = airsling_core::identity::Identity::load_or_create()
             .map(|i| hex_id(&i.device_id_string()))
             .unwrap_or_default();
         let preview = crate::preview::active();
@@ -713,7 +713,7 @@ impl App {
     }
 
     pub fn tray_tip(&self) -> String {
-        format!("RustPlay\n{}", self.status_line().0)
+        format!("AirSling\n{}", self.status_line().0)
     }
 
     // Runs a command from the notification-area menu; returns true when the window should open.
@@ -737,7 +737,7 @@ impl App {
         std::mem::take(&mut self.attention)
     }
 
-    // With the receiver on, closing the window keeps RustPlay running in the notification area.
+    // With the receiver on, closing the window keeps AirSling running in the notification area.
     pub fn keeps_running_hidden(&self) -> bool {
         self.settings.close_to_tray || self.receiver != ReceiverState::Off
     }
@@ -850,7 +850,7 @@ impl App {
             Some(16)
         } else if self.ambient && self.active {
             // Slow background motion (hero light, link comets) needs half the frames, and none
-            // while RustPlay is not the active window, so it never competes with a mirror window.
+            // while AirSling is not the active window, so it never competes with a mirror window.
             Some(33)
         } else if self.focus.is_some()
             || self.toast.is_some()
@@ -953,7 +953,7 @@ impl App {
                 self.pin = None;
                 self.focus = None;
                 self.remember_device(&key);
-                // A new transmission gets RustPlay out of the way; a reconnection after a drop
+                // A new transmission gets AirSling out of the way; a reconnection after a drop
                 // does not, so a window the user brought back stays.
                 let fresh = matches!(self.mirror, Mirror::Connecting { .. });
                 if !matches!(self.mirror, Mirror::Stopping { .. }) {
@@ -1386,7 +1386,7 @@ impl App {
 
     fn refresh_windows(&mut self) {
         let gfx = &self.gfx;
-        self.windows = rustplay_core::media::capture::list_windows()
+        self.windows = airsling_core::media::capture::list_windows()
             .into_iter()
             .map(|w| WindowEntry {
                 icon: crate::window_icons::icon_of(w.hwnd).and_then(|i| gfx.bitmap_from_bgra(i.width, i.height, &i.pixels).ok()),
@@ -1400,7 +1400,7 @@ impl App {
     // The window to share: the one picked in this run if it is still open, else the one that matches
     // the remembered title and process.
     fn resolve_window(&self) -> Option<isize> {
-        let open = rustplay_core::media::capture::list_windows();
+        let open = airsling_core::media::capture::list_windows();
         if let Some(hwnd) = self.picked_window.filter(|h| open.iter().any(|w| w.hwnd == *h)) {
             return Some(hwnd);
         }

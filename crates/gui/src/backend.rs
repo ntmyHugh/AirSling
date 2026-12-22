@@ -2,11 +2,11 @@ use std::io;
 use std::sync::{Arc, Mutex, mpsc};
 use std::time::Duration;
 
-use rustplay_core::Error;
-use rustplay_core::identity::PairingStore;
-use rustplay_core::mdns::DiscoveredDevice;
-use rustplay_rx::{Receiver, ReceiverConfig, RemoteCommand, RxEvent};
-use rustplay_tx::{MirrorOptions, Session};
+use airsling_core::Error;
+use airsling_core::identity::PairingStore;
+use airsling_core::mdns::DiscoveredDevice;
+use airsling_rx::{Receiver, ReceiverConfig, RemoteCommand, RxEvent};
+use airsling_tx::{MirrorOptions, Session};
 use tokio::runtime::Runtime;
 use tokio::sync::{mpsc as tmpsc, oneshot};
 use tokio::task::JoinHandle;
@@ -90,7 +90,7 @@ impl Backend {
     pub fn start(hwnd: HWND) -> io::Result<Self> {
         let runtime = tokio::runtime::Builder::new_multi_thread()
             .worker_threads(2)
-            .thread_name("rustplay-net")
+            .thread_name("airsling-net")
             .enable_all()
             .build()?;
         let (commands, rx) = tmpsc::unbounded_channel();
@@ -264,7 +264,7 @@ fn cancel_pin(pin: &PinSlot) {
 
 async fn discover(sink: Sink) {
     sink.emit(Event::Discovering);
-    match rustplay_tx::discover(Duration::from_secs(3)).await {
+    match airsling_tx::discover(Duration::from_secs(3)).await {
         Ok(devices) => {
             let names: Vec<&str> = devices.iter().map(DiscoveredDevice::display_name).collect();
             tracing::info!("búsqueda terminada: {} dispositivo(s) {names:?}", devices.len());
@@ -281,7 +281,7 @@ async fn open_stream<F, Fut>(
     device: &DiscoveredDevice,
     options: MirrorOptions,
     ask: F,
-) -> Result<(Session, rustplay_tx::StreamHandle), Error>
+) -> Result<(Session, airsling_tx::StreamHandle), Error>
 where
     F: FnOnce() -> Fut,
     Fut: std::future::Future<Output = Result<String, Error>>,
@@ -482,7 +482,7 @@ fn log_receiver_event(event: &RxEvent) {
         RxEvent::MirrorStopped { peer } => tracing::info!("{peer}: duplicación recibida detenida"),
         RxEvent::Volume { db } => tracing::debug!("volumen del emisor: {db:.1} dB"),
         RxEvent::StreamStopped { peer } => tracing::info!("{peer}: transmisión recibida detenida"),
-        RxEvent::OpenApp => tracing::debug!("la ventana de duplicación pide abrir RustPlay"),
+        RxEvent::OpenApp => tracing::debug!("la ventana de duplicación pide abrir AirSling"),
         RxEvent::NowPlaying(now) => tracing::debug!(
             "sonando: {} · {} ({:?}/{:?} ms, {})",
             now.title.as_deref().unwrap_or("?"),

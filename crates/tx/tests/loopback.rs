@@ -3,15 +3,15 @@ use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 use std::sync::atomic::Ordering;
 use std::time::Duration;
 
-use rustplay_core::identity::PairingStore;
-use rustplay_core::mdns::DiscoveredDevice;
-use rustplay_core::{AIRPLAY_SERVICE, Error};
-use rustplay_rx::{Receiver, ReceiverConfig, RxEvent};
-use rustplay_tx::pairing::Method;
-use rustplay_tx::{AudioOptions, Session};
+use airsling_core::identity::PairingStore;
+use airsling_core::mdns::DiscoveredDevice;
+use airsling_core::{AIRPLAY_SERVICE, Error};
+use airsling_rx::{Receiver, ReceiverConfig, RxEvent};
+use airsling_tx::pairing::Method;
+use airsling_tx::{AudioOptions, Session};
 
 async fn expect_event(
-    handle: &mut rustplay_rx::ReceiverHandle,
+    handle: &mut airsling_rx::ReceiverHandle,
     what: &str,
     matches: impl Fn(&RxEvent) -> bool,
 ) {
@@ -33,7 +33,7 @@ async fn expect_event(
 #[ignore = "usa audio real y mDNS; ejecutar con --ignored"]
 async fn streams_to_our_own_receiver_over_loopback() {
     let mut receiver = Receiver::start(ReceiverConfig {
-        name: "rustplay-tx-loopback".into(),
+        name: "airsling-tx-loopback".into(),
         port: 0,
         audio: true,
         video: false,
@@ -48,14 +48,14 @@ async fn streams_to_our_own_receiver_over_loopback() {
     };
     let peer = SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), port);
     let device = DiscoveredDevice {
-        instance: "rustplay-tx-loopback".into(),
+        instance: "airsling-tx-loopback".into(),
         service_type: AIRPLAY_SERVICE.into(),
         host: "localhost".into(),
         addrs: vec![peer.ip()],
         port,
         txt: HashMap::new(),
     };
-    let store_path = std::env::temp_dir().join(format!("rustplay-tx-test-{port}.plist"));
+    let store_path = std::env::temp_dir().join(format!("airsling-tx-test-{port}.plist"));
     let mut store = PairingStore::load_from(store_path).unwrap();
 
     let mut session = Session::connect_to(

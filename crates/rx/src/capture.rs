@@ -5,15 +5,15 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, RwLock};
 use std::time::Duration;
 
-use rustplay_core::media::recorder::{
+use airsling_core::media::recorder::{
     AudioSpec, GOP_CACHE_BYTES, GopCache, Recorder, RecorderConfig, RecorderEvent, default_recordings_dir,
     default_screenshots_dir, is_keyframe, timestamp_stem, unique_path,
 };
-use rustplay_core::media::gpu::GpuDevice;
-use rustplay_core::media::reencode::Reencoder;
-use rustplay_core::media::screenshot;
-use rustplay_core::media::video::DecodedFrame;
-use rustplay_core::media::video::Presenter;
+use airsling_core::media::gpu::GpuDevice;
+use airsling_core::media::reencode::Reencoder;
+use airsling_core::media::screenshot;
+use airsling_core::media::video::DecodedFrame;
+use airsling_core::media::video::Presenter;
 use tokio::sync::mpsc as async_mpsc;
 
 use crate::{Live, RxEvent};
@@ -283,7 +283,7 @@ impl Controller {
             }
         };
         let events = self.events.clone();
-        let spawned = std::thread::Builder::new().name("rustplay-screenshot".into()).spawn(move || {
+        let spawned = std::thread::Builder::new().name("airsling-screenshot".into()).spawn(move || {
             let _guard = SHOT_LOCK.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
             let path = unique_path(&folder, &timestamp_stem(), "png");
             match screenshot::save_png(&path, &image) {

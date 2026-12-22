@@ -1,4 +1,4 @@
-"""Builds the flat RustPlay logo.
+"""Builds the flat AirSling logo.
 
 Writes crates/gui/assets/logo.svg from the traced outline in logo-shapes.txt (play triangle and
 waves, potrace output in a 1024×572 canvas) on an orange rounded square, then renders

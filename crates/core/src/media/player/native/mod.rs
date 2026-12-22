@@ -1,4 +1,4 @@
-// RustPlay's own HLS player. It downloads the playlists and segments (WinHTTP), separates video
+// AirSling's own HLS player. It downloads the playlists and segments (WinHTTP), separates video
 // and audio (MPEG-TS or fragmented MP4), decodes H.264 with the same GPU decoder the screen
 // mirroring uses and AAC with the Windows decoder, plays the sound through the audio renderer and
 // keeps the picture in step with it. No external player is needed.
@@ -955,7 +955,7 @@ impl Native {
         let worker = Arc::clone(&shared);
         let url = url.to_owned();
         std::thread::Builder::new()
-            .name("rustplay-hls-setup".into())
+            .name("airsling-hls-setup".into())
             .spawn(move || setup_thread(url, worker))
             .map_err(|e| crate::Error::Media(format!("no se pudo crear el hilo del reproductor: {e}")))?;
         Ok(Self {
@@ -1020,10 +1020,10 @@ impl Native {
         };
         let (p, shared) = (Arc::clone(&pipe), Arc::clone(&self.shared));
         let gpu = Arc::clone(&self.gpu);
-        spawn("rustplay-hls-video", Box::new(move || video_thread(p, gpu, vrx, shared)));
+        spawn("airsling-hls-video", Box::new(move || video_thread(p, gpu, vrx, shared)));
         if setup.has_audio {
             let p = Arc::clone(&pipe);
-            spawn("rustplay-hls-audio", Box::new(move || audio_thread(p, arx)));
+            spawn("airsling-hls-audio", Box::new(move || audio_thread(p, arx)));
         }
         let feeder = Feeder {
             pipe: Arc::clone(&pipe),
@@ -1034,7 +1034,7 @@ impl Native {
             video: Some(vtx),
             audio: (!separate_audio && setup.has_audio).then(|| atx.clone()),
         };
-        spawn("rustplay-hls-feed-video", Box::new(move || feeder.run()));
+        spawn("airsling-hls-feed-video", Box::new(move || feeder.run()));
         if separate_audio {
             let feeder = Feeder {
                 pipe: Arc::clone(&pipe),
@@ -1045,7 +1045,7 @@ impl Native {
                 video: None,
                 audio: Some(atx),
             };
-            spawn("rustplay-hls-feed-audio", Box::new(move || feeder.run()));
+            spawn("airsling-hls-feed-audio", Box::new(move || feeder.run()));
         }
         pipe.set_speed(self.rate as f32);
         self.pipe = Some(pipe);
@@ -1225,7 +1225,7 @@ impl Native {
         let Some(track) = which.and_then(|i| self.setup().and_then(|s| s.subtitles.get(i).cloned())) else { return };
         self.subtitles.selected = which;
         let (cues, origin, stop) = (Arc::clone(&self.subtitles.cues), Arc::clone(&self.shared.origin), Arc::clone(&self.subtitles.stop));
-        if let Err(e) = std::thread::Builder::new().name("rustplay-hls-subtitles".into()).spawn(move || vtt::load(track, cues, origin, stop)) {
+        if let Err(e) = std::thread::Builder::new().name("airsling-hls-subtitles".into()).spawn(move || vtt::load(track, cues, origin, stop)) {
             tracing::warn!("no se pudo crear el hilo de subtítulos: {e}");
             self.subtitles.selected = None;
         }

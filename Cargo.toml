@@ -9,9 +9,9 @@ license = "GPL-3.0-or-later"
 rust-version = "1.85"
 
 [workspace.dependencies]
-rustplay-core = { path = "crates/core" }
-rustplay-rx = { path = "crates/rx" }
-rustplay-tx = { path = "crates/tx" }
+airsling-core = { path = "crates/core" }
+airsling-rx = { path = "crates/rx" }
+airsling-tx = { path = "crates/tx" }
 tokio = { version = "1.54", features = ["rt-multi-thread", "macros", "net", "sync", "time", "io-util", "signal"] }
 tokio-util = { version = "0.7", features = ["codec"] }
 bytes = "1.12"

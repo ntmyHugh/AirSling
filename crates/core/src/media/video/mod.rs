@@ -170,12 +170,12 @@ mod tests {
     }
 
     // Renders a portrait picture in a landscape window and saves what the window shows (PNG in
-    // $RUSTPLAY_TEST_OUT or the temp folder) for inspection.
+    // $AIRSLING_TEST_OUT or the temp folder) for inspection.
     #[test]
     #[ignore = "requiere GPU, ventana y escritorio interactivo"]
     fn blurred_background_and_cinema_mode_look() {
         use crate::media::screenshot::save_png;
-        let out = std::env::var_os("RUSTPLAY_TEST_OUT").map(std::path::PathBuf::from).unwrap_or_else(std::env::temp_dir);
+        let out = std::env::var_os("AIRSLING_TEST_OUT").map(std::path::PathBuf::from).unwrap_or_else(std::env::temp_dir);
         let units = encode_stream_sized(24, 360, 640).expect("codificación sintética");
         let gpu = GpuDevice::create().expect("dispositivo GPU");
         let mut dec = H264Decoder::new(gpu.clone()).expect("decodificador");

@@ -101,7 +101,7 @@ mod tests {
 
     #[test]
     fn versions_times_and_other_numbers_are_left_alone() {
-        for text in ["RustPlay 0.1.0 iniciado", "16:12:59.823 INFO", "AirPlay/1005.13.1", "1.2.3.4.5", "rtp=1616747859", "300.1.1.1"] {
+        for text in ["AirSling 0.1.0 iniciado", "16:12:59.823 INFO", "AirPlay/1005.13.1", "1.2.3.4.5", "rtp=1616747859", "300.1.1.1"] {
             assert_eq!(mask_ips(text), text, "{text}");
         }
     }

@@ -53,7 +53,7 @@ fn from_win(c: WinColor) -> Color {
 }
 
 impl Theme {
-    // `preference`: 0 follows Windows, 1 forces light, 2 forces dark. `brand` uses RustPlay's
+    // `preference`: 0 follows Windows, 1 forces light, 2 forces dark. `brand` uses AirSling's
     // orange as the accent instead of the Windows accent colour.
     pub fn resolve(preference: usize, brand: bool) -> Self {
         if let Some(theme) = Self::high_contrast() {

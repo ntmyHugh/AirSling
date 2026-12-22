@@ -248,11 +248,11 @@ mod preview {
     use windows::core::Interface;
     use windows_numerics::Matrix3x2;
 
-    // Renders the brand marks to the PNG named by RUSTPLAY_ICON_PREVIEW, to check the SVG parser by eye.
+    // Renders the brand marks to the PNG named by AIRSLING_ICON_PREVIEW, to check the SVG parser by eye.
     #[test]
     #[ignore = "escribe una imagen; ejecutar a mano"]
     fn render_brand_marks() {
-        let Ok(out) = std::env::var("RUSTPLAY_ICON_PREVIEW") else { return };
+        let Ok(out) = std::env::var("AIRSLING_ICON_PREVIEW") else { return };
         unsafe {
             let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
             let factory: ID2D1Factory = D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED, None).unwrap();

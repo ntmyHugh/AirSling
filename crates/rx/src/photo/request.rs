@@ -3,7 +3,7 @@
 use std::time::Duration;
 
 use plist::Value;
-use rustplay_core::rtsp::Request;
+use airsling_core::rtsp::Request;
 
 pub const ASSET_KEY: &str = "X-Apple-AssetKey";
 pub const ASSET_ACTION: &str = "X-Apple-AssetAction";
@@ -110,7 +110,7 @@ mod tests {
     use super::*;
     use bytes::Bytes;
     use plist::Dictionary;
-    use rustplay_core::rtsp::{Headers, Protocol};
+    use airsling_core::rtsp::{Headers, Protocol};
 
     fn request(headers: &[(&str, &str)]) -> Request {
         let mut h = Headers::default();

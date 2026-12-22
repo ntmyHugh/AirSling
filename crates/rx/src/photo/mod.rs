@@ -14,9 +14,9 @@ use std::time::{Duration, Instant};
 
 use bytes::Bytes;
 use plist::{Dictionary, Value};
-use rustplay_core::media::photo::{self, DISSOLVE_SECONDS, PhotoOptions, PhotoViewer, Picture, Show, Transition};
-use rustplay_core::rtsp::{Headers, Protocol, Request, Response};
-use rustplay_core::Result;
+use airsling_core::media::photo::{self, DISSOLVE_SECONDS, PhotoOptions, PhotoViewer, Picture, Show, Transition};
+use airsling_core::rtsp::{Headers, Protocol, Request, Response};
+use airsling_core::Result;
 use tokio::sync::mpsc;
 
 use crate::RxEvent;
@@ -151,7 +151,7 @@ fn send_on(inner: &Inner, session: &str, request: Request) -> std::result::Resul
 async fn decode_blocking(bytes: Arc<Vec<u8>>) -> Result<Arc<Picture>> {
     tokio::task::spawn_blocking(move || photo::decode(&bytes))
         .await
-        .map_err(|e| rustplay_core::Error::Media(format!("la decodificación de la foto falló: {e}")))?
+        .map_err(|e| airsling_core::Error::Media(format!("la decodificación de la foto falló: {e}")))?
         .map(Arc::new)
 }
 
@@ -170,7 +170,7 @@ impl Hub {
 
     #[cfg(test)]
     pub fn disabled(events: mpsc::Sender<RxEvent>) -> Arc<Self> {
-        let factory: ViewerFactory = Arc::new(|_| Err(rustplay_core::Error::NotImplemented("visor de fotos")));
+        let factory: ViewerFactory = Arc::new(|_| Err(airsling_core::Error::NotImplemented("visor de fotos")));
         Self::new(false, String::new(), String::new(), factory, events)
     }
 

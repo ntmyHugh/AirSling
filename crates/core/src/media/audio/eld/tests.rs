@@ -611,8 +611,8 @@ fn perf_decode_packet() {
 #[test]
 #[ignore]
 fn capture_decodes_without_errors() {
-    let Ok(path) = std::env::var("RUSTPLAY_ELD_CAPTURE") else {
-        eprintln!("RUSTPLAY_ELD_CAPTURE not set");
+    let Ok(path) = std::env::var("AIRSLING_ELD_CAPTURE") else {
+        eprintln!("AIRSLING_ELD_CAPTURE not set");
         return;
     };
     let data = std::fs::read(path).unwrap();
@@ -649,7 +649,7 @@ fn capture_decodes_without_errors() {
         }
     }
     println!("{packets} packets, {errors} errors");
-    if let Ok(p) = std::env::var("RUSTPLAY_ELD_PCM_OUT") {
+    if let Ok(p) = std::env::var("AIRSLING_ELD_PCM_OUT") {
         std::fs::write(p, &pcm).unwrap();
     }
     assert_eq!(errors, 0);

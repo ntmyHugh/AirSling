@@ -23,14 +23,14 @@ pub use dacp::RemoteCommand;
 pub use metadata::NowPlaying;
 pub use devices::KeepWindow;
 pub use access::{AccessConfig, AccessPolicy, Decision, PinConfig, decide, forget_paired_device};
-pub use rustplay_core::media::player::PlayerTexts as VideoTexts;
-pub use rustplay_core::media::video::Scaling;
+pub use airsling_core::media::player::PlayerTexts as VideoTexts;
+pub use airsling_core::media::video::Scaling;
 
-use rustplay_core::identity::Identity;
-use rustplay_core::mdns::{self, Registration, ServiceSpec};
-use rustplay_core::media::audio::AudioCodec;
-use rustplay_core::rtsp::ServerCodec;
-use rustplay_core::{AIRPLAY_SERVICE, Error, RAOP_SERVICE, Result};
+use airsling_core::identity::Identity;
+use airsling_core::mdns::{self, Registration, ServiceSpec};
+use airsling_core::media::audio::AudioCodec;
+use airsling_core::rtsp::ServerCodec;
+use airsling_core::{AIRPLAY_SERVICE, Error, RAOP_SERVICE, Result};
 use bytes::BytesMut;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
@@ -175,7 +175,7 @@ pub(crate) struct LiveConfig {
     pub video_texts: VideoTexts,
 }
 
-pub const AUDIO_DELAY_MAX_MS: i32 = rustplay_core::media::audio::MAX_EXTRA_DELAY_MS as i32;
+pub const AUDIO_DELAY_MAX_MS: i32 = airsling_core::media::audio::MAX_EXTRA_DELAY_MS as i32;
 
 impl From<&ReceiverConfig> for LiveConfig {
     fn from(config: &ReceiverConfig) -> Self {
@@ -491,7 +491,7 @@ impl Receiver {
             prewarm.fill();
         }
         let windows = Arc::new(devices::Windows::default());
-        let clients = rustplay_core::identity::client_pairings_path()
+        let clients = airsling_core::identity::client_pairings_path()
             .inspect_err(|e| tracing::warn!("no se recordarán los dispositivos emparejados: {e}"))
             .ok();
         let access = Arc::new(access::AccessState::new(config.pin.clone(), clients));
@@ -556,7 +556,7 @@ async fn accept_loop(
     cancel: CancellationToken,
 ) {
     let mut connections = JoinSet::new();
-    // On a network-wide listener, connections from this PC are RustPlay's own video player
+    // On a network-wide listener, connections from this PC are AirSling's own video player
     // reading the HLS playlists: they are not devices and must not show up as connected.
     let local_listener = listener.local_addr().is_ok_and(|a| a.ip().is_loopback());
     loop {

@@ -1,12 +1,12 @@
 name: Microsoft Store
 
 # Pushing a tag like v0.2.0 builds the MSIX with the Store identity, ready to upload to Partner
-# Center (Store installs of RustPlay then update by themselves). Download it from the run's
-# «RustPlay-store-msix» artifact and add it to a new submission: App → Update → Packages.
+# Center (Store installs of AirSling then update by themselves). Download it from the run's
+# «AirSling-store-msix» artifact and add it to a new submission: App → Update → Packages.
 #
 # Required (repository Settings → Secrets and variables → Actions → Variables), from
 # Partner Center → your app → Product identity:
-#   STORE_IDENTITY_NAME            Package/Identity/Name, e.g. 12345Alvaro.RustPlay
+#   STORE_IDENTITY_NAME            Package/Identity/Name, e.g. 12345Alvaro.AirSling
 #   STORE_PUBLISHER                Package/Identity/Publisher, e.g. CN=ABCD1234-...
 #   STORE_PUBLISHER_DISPLAY_NAME   Package/Properties/PublisherDisplayName
 #
@@ -83,20 +83,20 @@ jobs:
       - name: Build the Store MSIX
         shell: pwsh
         run: |
-          cargo build --release -p rustplay
+          cargo build --release -p airsling
           if ($LASTEXITCODE -ne 0) { throw "Build failed" }
           # The Store signs the package itself, so it is built unsigned.
           ./packaging/build-msix.ps1 -SkipBuild `
             -IdentityName "${{ vars.STORE_IDENTITY_NAME }}" `
             -Publisher "${{ vars.STORE_PUBLISHER }}" `
             -PublisherDisplayName "${{ vars.STORE_PUBLISHER_DISPLAY_NAME }}"
-          $msix = "target/msix/RustPlay_$($env:VERSION).0_x64.msix"
+          $msix = "target/msix/AirSling_$($env:VERSION).0_x64.msix"
           if (-not (Test-Path $msix)) { throw "$msix was not produced" }
           "MSIX=$msix" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
       - uses: actions/upload-artifact@v4
         with:
-          name: RustPlay-store-msix
+          name: AirSling-store-msix
           path: ${{ env.MSIX }}
           retention-days: 90
 
@@ -105,11 +105,11 @@ jobs:
         shell: pwsh
         run: |
           @"
-          ## RustPlay $env:VERSION for the Microsoft Store
+          ## AirSling $env:VERSION for the Microsoft Store
 
-          1. Download the **RustPlay-store-msix** artifact of this run and unzip it.
-          2. In Partner Center open RustPlay → **Update** (new submission) → **Packages**.
-          3. Drag ``RustPlay_$($env:VERSION).0_x64.msix`` in, remove the previous package and **Save**.
+          1. Download the **AirSling-store-msix** artifact of this run and unzip it.
+          2. In Partner Center open AirSling → **Update** (new submission) → **Packages**.
+          3. Drag ``AirSling_$($env:VERSION).0_x64.msix`` in, remove the previous package and **Save**.
           4. **Submit to the Store**. Once it passes certification, Store installs update by themselves.
           "@ | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
 

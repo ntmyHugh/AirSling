@@ -139,7 +139,7 @@ pub fn show(owner: HWND, tag: u64, spec: Spec) -> Option<isize> {
     let (tx, rx) = mpsc::channel();
     let owner = owner.0 as isize;
     std::thread::Builder::new()
-        .name("rustplay-popup".into())
+        .name("airsling-popup".into())
         .spawn(move || run(owner, tag, spec, &tx))
         .ok()?;
     rx.recv().ok().flatten()
@@ -156,7 +156,7 @@ fn run(owner: isize, tag: u64, spec: Spec, ready: &mpsc::Sender<Option<isize>>) 
             lpfnWndProc: Some(wndproc),
             hInstance: instance.into(),
             hCursor: LoadCursorW(None, IDC_ARROW).unwrap_or_default(),
-            lpszClassName: w!("RustPlayPopup"),
+            lpszClassName: w!("AirSlingPopup"),
             ..Default::default()
         };
         RegisterClassExW(&class);
@@ -174,8 +174,8 @@ fn run(owner: isize, tag: u64, spec: Spec, ready: &mpsc::Sender<Option<isize>>) 
         });
         let hwnd = CreateWindowExW(
             WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE,
-            w!("RustPlayPopup"),
-            w!("RustPlay"),
+            w!("AirSlingPopup"),
+            w!("AirSling"),
             WS_POPUP,
             0,
             0,

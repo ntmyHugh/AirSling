@@ -5,8 +5,8 @@ use std::net::SocketAddr;
 use std::sync::Arc;
 
 use bytes::BytesMut;
-use rustplay_core::Result;
-use rustplay_core::rtsp::{ClientCodec, Request};
+use airsling_core::Result;
+use airsling_core::rtsp::{ClientCodec, Request};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpStream;
 use tokio::sync::mpsc;

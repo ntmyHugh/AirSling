@@ -2,9 +2,9 @@ use std::net::SocketAddr;
 use std::sync::Arc;
 use std::time::Duration;
 
-use rustplay_core::crypto::stream::{MirrorEncryptor, control_keys_from, data_stream_key, mirror_key_from_audio_key};
-use rustplay_core::rtsp::Response;
-use rustplay_core::{Error, Result};
+use airsling_core::crypto::stream::{MirrorEncryptor, control_keys_from, data_stream_key, mirror_key_from_audio_key};
+use airsling_core::rtsp::Response;
+use airsling_core::{Error, Result};
 use plist::{Dictionary, Value};
 use tokio::net::{TcpSocket, UdpSocket};
 use tokio::sync::mpsc;
@@ -167,7 +167,7 @@ fn even(value: u32) -> u32 {
 }
 
 pub fn canvas(info: &ReceiverInfo) -> (u32, u32) {
-    let forced = std::env::var("RUSTPLAY_TX_CANVAS").ok().and_then(|v| {
+    let forced = std::env::var("AIRSLING_TX_CANVAS").ok().and_then(|v| {
         let (w, h) = v.split_once(['x', 'X'])?;
         Some((w.trim().parse::<u32>().ok()?, h.trim().parse::<u32>().ok()?))
     });
@@ -343,7 +343,7 @@ async fn run(mut plan: Plan<'_>, audio_id: u64, conn: &mut RtspConn, accepted: &
         ensure_ok("SETUP de sesión", &control)?;
     }
 
-    let requested = std::env::var("RUSTPLAY_TX_AUDIO_LATENCY_MS").ok().or_else(|| plan.options.audio_latency_ms.map(|ms| ms.to_string()));
+    let requested = std::env::var("AIRSLING_TX_AUDIO_LATENCY_MS").ok().or_else(|| plan.options.audio_latency_ms.map(|ms| ms.to_string()));
     let audio_latency = audio_latency_samples(requested.as_deref());
     tracing::info!(
         "SETUP del audio de la pantalla (ALAC, 44,1 kHz, {} ms de latencia)…",
@@ -486,7 +486,7 @@ fn audio_protector(security: &Security, key: &[u8; 32]) -> Result<Box<dyn Protec
     })
 }
 
-// RUSTPLAY_TX_AUDIO_LATENCY_MS overrides the playout lead of the mirrored audio.
+// AIRSLING_TX_AUDIO_LATENCY_MS overrides the playout lead of the mirrored audio.
 pub fn audio_latency_samples(requested_ms: Option<&str>) -> u32 {
     requested_ms
         .and_then(|v| v.trim().parse::<u32>().ok())

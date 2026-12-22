@@ -22,7 +22,7 @@ impl App {
         if let Some(logo) = self.logo.clone() {
             self.gfx.image(&logo, Rect::new(16.0, 16.0, 16.0, 16.0), if self.active { 1.0 } else { 0.6 });
         }
-        self.gfx.text("RustPlay", Font::Caption, Rect::new(44.0, 0.0, 200.0, TITLE_H), text, Align::Start);
+        self.gfx.text("AirSling", Font::Caption, Rect::new(44.0, 0.0, 200.0, TITLE_H), text, Align::Start);
         let [min, max, close] = self.caption_rects();
         let glyph_color = if self.active { th.text } else { th.text_tertiary };
         let (hover, pressed) = self.interact(Id::Minimize, min, true);
@@ -71,7 +71,7 @@ impl App {
         }
         let name = self.intro(0.12, 0.4);
         self.gfx.push_layer(name, 6.0 * (1.0 - name));
-        self.gfx.text("RustPlay", Font::Subtitle, Rect::new(card.x + 78.0, card.y + 12.0, card.w - 86.0, 28.0), th.text, Align::Start);
+        self.gfx.text("AirSling", Font::Subtitle, Rect::new(card.x + 78.0, card.y + 12.0, card.w - 86.0, 28.0), th.text, Align::Start);
         self.gfx.text(t("app.tagline"), Font::Caption, Rect::new(card.x + 78.0, card.y + 42.0, card.w - 86.0, 20.0), th.text_secondary, Align::Start);
         self.gfx.pop_layer();
 
@@ -763,7 +763,7 @@ impl App {
         y = self.draw_setup_settings(x, y, w);
         self.section(x, y, w, t("settings.data"));
         y += 30.0;
-        let folder = rustplay_core::identity::data_dir().map(|d| d.display().to_string()).unwrap_or_default();
+        let folder = airsling_core::identity::data_dir().map(|d| d.display().to_string()).unwrap_or_default();
         let rect = self.row(Rect::new(x, y, w, ROW_H), glyph::FOLDER, t("settings.data_folder"), &folder, 140.0, true);
         let bw = self.button_width(t("common.open"), None);
         self.button(Id::OpenData, Rect::new(rect.right() - 16.0 - bw, rect.y + 18.0, bw, 32.0), t("common.open"), None, Style::Standard, true);
@@ -780,7 +780,7 @@ impl App {
         self.button(Id::ResetSettings, Rect::new(rect.right() - 16.0 - bw, rect.y + 18.0, bw, 32.0), t("settings.reset_button"), None, Style::Standard, true);
         y += ROW_H + 32.0;
         self.gfx.text(
-            &format!("RustPlay {}  ·  GPL-3.0", env!("CARGO_PKG_VERSION")),
+            &format!("AirSling {}  ·  GPL-3.0", env!("CARGO_PKG_VERSION")),
             Font::Caption,
             Rect::new(x, y, w, 20.0),
             th.text_tertiary,
@@ -803,7 +803,7 @@ impl App {
         }
         let tx = rect.x + 172.0;
         let tw = w - 196.0;
-        self.gfx.text("RustPlay", Font::Title, Rect::new(tx, rect.y + 26.0, tw, 40.0), th.text, Align::Start);
+        self.gfx.text("AirSling", Font::Title, Rect::new(tx, rect.y + 26.0, tw, 40.0), th.text, Align::Start);
         self.badge(tx, rect.y + 82.0, &tf("about.version", &[("version", &env!("CARGO_PKG_VERSION"))]), th.accent);
         self.gfx.paragraph(t("about.tagline"), Font::Body, Rect::new(tx, rect.y + 104.0, tw, 44.0), th.text_secondary);
         y += rect.h + 32.0;

@@ -7,10 +7,10 @@ use std::sync::mpsc::{self, Receiver, RecvTimeoutError, SyncSender};
 use std::thread::JoinHandle as ThreadHandle;
 use std::time::{Duration, Instant};
 
-use rustplay_core::Result;
-use rustplay_core::crypto::stream::AudioCipher;
-use rustplay_core::media::audio::{AudioCodec, AudioFormat, Renderer, create_decoder};
-use rustplay_core::rtp::{self, JitterBuffer, RtpHeader};
+use airsling_core::Result;
+use airsling_core::crypto::stream::AudioCipher;
+use airsling_core::media::audio::{AudioCodec, AudioFormat, Renderer, create_decoder};
+use airsling_core::rtp::{self, JitterBuffer, RtpHeader};
 use tokio::net::UdpSocket;
 use tokio::sync::mpsc as async_mpsc;
 use tokio::task::JoinHandle;
@@ -70,7 +70,7 @@ pub struct AudioStream {
 }
 
 async fn bind_udp(peer: IpAddr) -> std::io::Result<UdpSocket> {
-    UdpSocket::bind((rustplay_core::net::listen_addr(peer), 0)).await
+    UdpSocket::bind((airsling_core::net::listen_addr(peer), 0)).await
 }
 
 impl AudioStream {
@@ -108,13 +108,13 @@ impl AudioStream {
         let format = AudioFormat {
             codec,
             sample_rate: request.sample_rate,
-            channels: rustplay_core::media::audio::CHANNELS,
+            channels: airsling_core::media::audio::CHANNELS,
             frames_per_packet,
         };
         let render_shared = Arc::clone(&shared);
         let thread = Some(
             std::thread::Builder::new()
-                .name("rustplay-audio-render".into())
+                .name("airsling-audio-render".into())
                 .spawn(move || {
                     render_thread(format, latency_ms, packet_rx, free_tx, render_shared, &live)
                 })?,
@@ -226,7 +226,7 @@ impl<W: Write> AudioDump<W> {
 }
 
 fn open_dump(request: &AudioRequest) -> Option<AudioDump<BufWriter<std::fs::File>>> {
-    let path = std::env::var_os("RUSTPLAY_DUMP_AUDIO").filter(|p| !p.is_empty())?;
+    let path = std::env::var_os("AIRSLING_DUMP_AUDIO").filter(|p| !p.is_empty())?;
     let file = match OpenOptions::new().create(true).append(true).open(&path) {
         Ok(file) => file,
         Err(e) => {
@@ -488,7 +488,7 @@ impl Output {
 }
 
 fn delay_frames(delay_ms: i32) -> i64 {
-    i64::from(delay_ms) * i64::from(rustplay_core::media::audio::SAMPLE_RATE) / 1000
+    i64::from(delay_ms) * i64::from(airsling_core::media::audio::SAMPLE_RATE) / 1000
 }
 
 fn open_renderer(latency_ms: u32, device: Option<&str>) -> Option<Renderer> {
@@ -545,11 +545,11 @@ fn render_thread(
     live: &Live,
 ) {
     let capture = &*live.capture;
-    let spec = rustplay_core::media::recorder::AudioSpec { sample_rate: format.sample_rate, channels: format.channels };
+    let spec = airsling_core::media::recorder::AudioSpec { sample_rate: format.sample_rate, channels: format.channels };
     capture.set_audio(Some(spec));
     let mut decoder = match create_decoder(&format) {
         Ok(decoder) => Some(decoder),
-        Err(rustplay_core::Error::NotImplemented(_)) if format.codec == AudioCodec::AacEld => {
+        Err(airsling_core::Error::NotImplemented(_)) if format.codec == AudioCodec::AacEld => {
             tracing::info!("el audio AAC-ELD de la duplicación aún no está disponible: se descarta");
             None
         }

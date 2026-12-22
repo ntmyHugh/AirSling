@@ -3,10 +3,10 @@ use std::sync::{Arc, Mutex, mpsc as std_mpsc};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
-use rustplay_core::media::capture::{CaptureSource, Capturer};
-use rustplay_core::media::gpu::GpuDevice;
-use rustplay_core::media::video::{EncoderConfig, H264Encoder};
-use rustplay_core::{Error, Result};
+use airsling_core::media::capture::{CaptureSource, Capturer};
+use airsling_core::media::gpu::GpuDevice;
+use airsling_core::media::video::{EncoderConfig, H264Encoder};
+use airsling_core::{Error, Result};
 use tokio::sync::{mpsc, watch};
 
 use crate::video::{MirrorStats, Unit, UnitBuilder};
@@ -85,7 +85,7 @@ impl VideoThread {
         let (go_tx, go_rx) = std_mpsc::channel::<()>();
         let thread_shared = Arc::clone(&shared);
         let handle = std::thread::Builder::new()
-            .name("rustplay-video".into())
+            .name("airsling-video".into())
             .spawn(move || run(params, &thread_shared, pool, units, &ready_tx, &go_rx))
             .map_err(Error::Io)?;
         let mut thread = Self { go: Some(go_tx), shared, handle: Some(handle), encoder: String::new() };

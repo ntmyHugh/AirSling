@@ -162,7 +162,7 @@ pub struct Store {
 impl Store {
     // The history in the data folder (an empty one when the folder is unavailable).
     pub fn open() -> Self {
-        match rustplay_core::identity::data_dir() {
+        match airsling_core::identity::data_dir() {
             Ok(dir) => Self::load_from(dir.join(FILE)),
             Err(_) => Self::in_memory(),
         }
@@ -290,7 +290,7 @@ mod tests {
     use super::*;
 
     fn temp_file(name: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("rustplay-history-test-{}-{name}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("airsling-history-test-{}-{name}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         dir.join(FILE)

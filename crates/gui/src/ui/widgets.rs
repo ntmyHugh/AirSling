@@ -566,7 +566,7 @@ impl App {
         let inner = (radius - 3.0).max(2.0);
         self.gfx.fill(screen, inner, if th.dark { Color::rgb(0x0E, 0x0E, 0x0E) } else { Color::rgb(0x2A, 0x2A, 0x2A) });
         if lit > 0.01 {
-            // RustPlay colours on the screen: accent into a warm pink, like the logo glow.
+            // AirSling colours on the screen: accent into a warm pink, like the logo glow.
             let pink = Color::rgb(0xFF, 0x4F, 0x8B);
             let amber = Color::rgb(0xFF, 0xB3, 0x47);
             let level = if th.high_contrast { 1.0 } else { 0.55 + 0.45 * flow };

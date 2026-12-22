@@ -45,7 +45,7 @@ def main():
 
     gui = ROOT / "crates/gui/assets"
     logo.resize((256, 256), Image.LANCZOS).save(gui / "logo.png")
-    logo.save(gui / "rustplay.ico", sizes=[(s, s) for s in (16, 20, 24, 32, 40, 48, 64, 128, 256)])
+    logo.save(gui / "airsling.ico", sizes=[(s, s) for s in (16, 20, 24, 32, 40, 48, 64, 128, 256)])
     print(f"{len(outputs)} recursos en {ASSETS}")
 
 

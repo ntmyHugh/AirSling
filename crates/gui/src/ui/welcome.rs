@@ -1,6 +1,6 @@
-// Welcome tour: a full-window, animated introduction to RustPlay with a mini tutorial. It covers the
+// Welcome tour: a full-window, animated introduction to AirSling with a mini tutorial. It covers the
 // whole window (aurora background, floating particles, scenes that move), is shown the first time
-// the window opens and from Settings → «Introducción a RustPlay». The last page offers the system
+// the window opens and from Settings → «Introducción a AirSling». The last page offers the system
 // check (see setup.rs).
 
 use std::time::Instant;
@@ -307,7 +307,7 @@ impl App {
         let th = self.theme;
         let cx = stage.x + stage.w / 2.0;
         let cy = stage.y + stage.h * 0.36;
-        // Rings that spread from the logo, and the devices RustPlay connects orbiting it.
+        // Rings that spread from the logo, and the devices AirSling connects orbiting it.
         if !th.high_contrast {
             for k in 0..3 {
                 let phase = (time * 0.32 + k as f32 / 3.0).rem_euclid(1.0);

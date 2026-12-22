@@ -2,13 +2,13 @@ use std::net::{IpAddr, SocketAddr};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use rustplay_core::Error;
-use rustplay_core::crypto::fairplay::FairPlayServer;
-use rustplay_core::crypto::hap::{PairServer, Step};
-use rustplay_core::crypto::pin::PinSetupServer;
-use rustplay_core::crypto::stream::{self, AudioCipher};
-use rustplay_core::ntp::NtpClock;
-use rustplay_core::rtsp::{Request, Response};
+use airsling_core::Error;
+use airsling_core::crypto::fairplay::FairPlayServer;
+use airsling_core::crypto::hap::{PairServer, Step};
+use airsling_core::crypto::pin::PinSetupServer;
+use airsling_core::crypto::stream::{self, AudioCipher};
+use airsling_core::ntp::NtpClock;
+use airsling_core::rtsp::{Request, Response};
 use bytes::Bytes;
 use plist::{Dictionary, Value};
 use tokio::io::AsyncReadExt;
@@ -112,7 +112,7 @@ fn octet_response(request: &Request, body: Vec<u8>) -> Response {
 }
 
 async fn start_event_channel(peer_ip: IpAddr, cancel: CancellationToken) -> std::io::Result<u16> {
-    let listener = TcpListener::bind((rustplay_core::net::listen_addr(peer_ip), 0)).await?;
+    let listener = TcpListener::bind((airsling_core::net::listen_addr(peer_ip), 0)).await?;
     let port = listener.local_addr()?.port();
     tokio::spawn(async move {
         let accepted = tokio::select! {
@@ -431,7 +431,7 @@ impl<'a> Session<'a> {
         }
     }
 
-    fn pin_step(&mut self, body: &[u8]) -> rustplay_core::Result<Dictionary> {
+    fn pin_step(&mut self, body: &[u8]) -> airsling_core::Result<Dictionary> {
         if !self.ctx.access.pin.required {
             return Err(Error::Pairing("este receptor no pide código".into()));
         }
@@ -740,7 +740,7 @@ impl<'a> Session<'a> {
                 self.join();
                 let key = stream::mirror_key_from_audio_key(&audio_key, *connection_id);
                 let title = format!(
-                    "RustPlay – {}",
+                    "AirSling – {}",
                     self.client_name.as_deref().unwrap_or(&self.ctx.name)
                 );
                 let device = self
@@ -844,7 +844,7 @@ impl<'a> Session<'a> {
                     } => {
                         tracing::debug!(start, current, end, "progreso de reproducción");
                         let (position, duration) =
-                            metadata::progress_ms(start, current, end, rustplay_core::media::audio::SAMPLE_RATE);
+                            metadata::progress_ms(start, current, end, airsling_core::media::audio::SAMPLE_RATE);
                         self.now_playing.position_ms = Some(position);
                         self.now_playing.duration_ms = (duration > 0).then_some(duration);
                         self.now_playing.playing = true;
@@ -956,8 +956,8 @@ impl Drop for Session<'_> {
 
 #[cfg(test)]
 mod tests {
-    use rustplay_core::identity::Identity;
-    use rustplay_core::rtsp::{Headers, Protocol};
+    use airsling_core::identity::Identity;
+    use airsling_core::rtsp::{Headers, Protocol};
     use ed25519_dalek::SigningKey;
     use tokio::sync::mpsc;
 
@@ -1365,7 +1365,7 @@ mod tests {
     }
 
     fn pin_context(tag: &str) -> (Context, mpsc::Receiver<RxEvent>, std::path::PathBuf) {
-        let dir = std::env::temp_dir().join(format!("rustplay-pin-{tag}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("airsling-pin-{tag}-{}", std::process::id()));
         let pin = crate::access::PinConfig { required: true, fixed: Some("1234".into()) };
         let state = crate::access::AccessState::new(pin, Some(dir.join("client-pairings.plist")));
         let (ctx, rx) = context_with(state);
@@ -1374,7 +1374,7 @@ mod tests {
 
     // Legacy pair-verify of `client` against the session; returns the last response status.
     async fn legacy_verify(s: &mut Session<'_>, ctx: &Context, client: &Identity) -> u16 {
-        use rustplay_core::crypto::hap::PairClient;
+        use airsling_core::crypto::hap::PairClient;
         let server_key = ctx.identity.public_key().to_bytes();
         let mut pair = PairClient::new(client);
         let mut reply: Option<Vec<u8>> = None;
@@ -1404,7 +1404,7 @@ mod tests {
 
     #[tokio::test]
     async fn pin_pairing_is_remembered_for_later_connections() {
-        use rustplay_core::crypto::pin::PinSetupClient;
+        use airsling_core::crypto::pin::PinSetupClient;
         let (ctx, mut rx, dir) = pin_context("ok");
         let user = "AA:BB:CC:DD:EE:FF";
         let phone = client_identity(3);
@@ -1447,8 +1447,8 @@ mod tests {
     // code on a new one: the random code shown first must still be the one checked.
     #[tokio::test]
     async fn random_pin_survives_the_connection_that_asked_for_it() {
-        use rustplay_core::crypto::pin::PinSetupClient;
-        let dir = std::env::temp_dir().join(format!("rustplay-pin-cross-{}", std::process::id()));
+        use airsling_core::crypto::pin::PinSetupClient;
+        let dir = std::env::temp_dir().join(format!("airsling-pin-cross-{}", std::process::id()));
         let pin = crate::access::PinConfig { required: true, fixed: None };
         let state = crate::access::AccessState::new(pin, Some(dir.join("client-pairings.plist")));
         let (ctx, mut rx) = context_with(state);
@@ -1480,7 +1480,7 @@ mod tests {
     // Runs the SRP steps of /pair-setup-pin on a fresh connection with `code`; returns the status
     // of the proof step.
     async fn try_pin(ctx: &Context, code: &str) -> u16 {
-        use rustplay_core::crypto::pin::PinSetupClient;
+        use airsling_core::crypto::pin::PinSetupClient;
         let mut s = session(ctx);
         let body = plist_body(&[("method", Value::String("pin".into())), ("user", Value::String("X".into()))]);
         let r = s.handle(&request("POST", "/pair-setup-pin", body, Some(BINARY_PLIST))).await;
@@ -1496,7 +1496,7 @@ mod tests {
     // screen and valid. Only repeated failures discard it.
     #[tokio::test]
     async fn wrong_pin_fails_with_470_but_keeps_the_code() {
-        let dir = std::env::temp_dir().join(format!("rustplay-pin-bad-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("airsling-pin-bad-{}", std::process::id()));
         let pin = crate::access::PinConfig { required: true, fixed: None };
         let state = crate::access::AccessState::new(pin, Some(dir.join("client-pairings.plist")));
         let (ctx, mut rx) = context_with(state);

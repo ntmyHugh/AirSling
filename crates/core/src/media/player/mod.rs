@@ -1,5 +1,5 @@
 // Video player for AirPlay "casting" (the client sends a URL instead of mirroring its screen).
-// The engine (engine.rs: RustPlay's own HLS player, or the Windows MediaPlayer for plain files)
+// The engine (engine.rs: AirSling's own HLS player, or the Windows MediaPlayer for plain files)
 // plays the URL or playlist (audio included); each frame is copied by the GPU into a swap chain of our own window, where Direct2D draws
 // the controls (volume, play/pause, subtitles, quality, speed, full screen, stop, seek bar and the
 // flyout menus) in the same style as the mirror window.
@@ -150,7 +150,7 @@ impl VideoPlayer {
         let (init_tx, init_rx) = mpsc::channel::<std::result::Result<(), String>>();
         let worker_shared = Arc::clone(&shared);
         let thread = std::thread::Builder::new()
-            .name("rustplay-video".into())
+            .name("airsling-video".into())
             .spawn(move || {
                 match Worker::new(&url, start, options, Arc::clone(&worker_shared)) {
                     Ok(mut worker) => {
@@ -635,7 +635,7 @@ unsafe fn fit_to_video(hwnd: HWND, (vw, vh): (f64, f64)) {
     }
 }
 
-// The executable's icon resource 1 (RustPlay's logo), if it has one.
+// The executable's icon resource 1 (AirSling's logo), if it has one.
 fn app_icon(instance: windows::Win32::Foundation::HINSTANCE, size: i32) -> HICON {
     // SAFETY: carga de un recurso del propio módulo; un fallo deja el icono por defecto.
     unsafe {
@@ -649,7 +649,7 @@ fn create_window(title: &str, ui: &Arc<Ui>) -> Result<HWND> {
     // SAFETY: registro de clase y creación de ventana en el hilo propietario.
     unsafe {
         let hinst = GetModuleHandleW(None)?;
-        let class = w!("RustPlayVideoWindow");
+        let class = w!("AirSlingVideoWindow");
         let wc = WNDCLASSEXW {
             cbSize: size_of::<WNDCLASSEXW>() as u32,
             style: CS_DBLCLKS,
@@ -1810,11 +1810,11 @@ mod tests {
     }
 
     // Draws the controls with an open menu and a subtitle on a dark picture and saves a PNG
-    // (path in RUSTPLAY_OVERLAY_PNG) so the look can be checked by eye.
+    // (path in AIRSLING_OVERLAY_PNG) so the look can be checked by eye.
     #[test]
     #[ignore = "needs a GPU; writes a PNG"]
     fn renders_the_controls_to_a_picture() {
-        let path = std::env::var("RUSTPLAY_OVERLAY_PNG").expect("RUSTPLAY_OVERLAY_PNG");
+        let path = std::env::var("AIRSLING_OVERLAY_PNG").expect("AIRSLING_OVERLAY_PNG");
         super::super::mf::ensure_started().expect("COM");
         let gpu = GpuDevice::create().expect("GPU");
         let (w, h) = (1000u32, 560u32);

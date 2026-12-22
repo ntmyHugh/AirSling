@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use rustplay_core::{Error, Result};
+use airsling_core::{Error, Result};
 use plist::{Dictionary, Value};
 
 pub const FEATURE_SCREEN: u32 = 7;

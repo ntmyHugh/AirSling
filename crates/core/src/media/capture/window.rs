@@ -368,15 +368,15 @@ mod tests {
             let class = WNDCLASSW {
                 lpfnWndProc: Some(proc),
                 hInstance: instance.into(),
-                lpszClassName: w!("RustPlayCaptureTest"),
+                lpszClassName: w!("AirSlingCaptureTest"),
                 hbrBackground: HBRUSH(GetStockObject(BLACK_BRUSH).0),
                 ..Default::default()
             };
             RegisterClassW(&class);
             let hwnd = CreateWindowExW(
                 WS_EX_NOACTIVATE,
-                w!("RustPlayCaptureTest"),
-                w!("RustPlay prueba de captura"),
+                w!("AirSlingCaptureTest"),
+                w!("AirSling prueba de captura"),
                 WS_OVERLAPPEDWINDOW,
                 40,
                 40,

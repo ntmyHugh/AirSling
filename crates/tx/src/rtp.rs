@@ -1,6 +1,6 @@
 use aes::Aes128;
 use aes::cipher::{Block, BlockModeEncrypt, KeyIvInit};
-use rustplay_core::{Error, Result};
+use airsling_core::{Error, Result};
 use cbc::Encryptor;
 
 pub const SPF: u32 = 352;
@@ -252,7 +252,7 @@ mod tests {
     fn header_matches_core_parser() {
         let mut out = [0u8; 12];
         write_header(&mut out, false, 7, 352, 9);
-        let header = rustplay_core::rtp::RtpHeader::parse(&out).unwrap();
+        let header = airsling_core::rtp::RtpHeader::parse(&out).unwrap();
         assert_eq!((header.sequence, header.timestamp, header.ssrc, header.payload_type), (7, 352, 9, 0x60));
         assert!(!header.marker);
     }
@@ -272,7 +272,7 @@ mod tests {
     #[test]
     fn resend_request_parsing() {
         let mut packet = [0u8; 8];
-        rustplay_core::rtp::encode_resend_request(5, 100, 3, &mut packet);
+        airsling_core::rtp::encode_resend_request(5, 100, 3, &mut packet);
         assert_eq!(
             parse_resend_request(&packet),
             Some(ResendRequest {
@@ -362,7 +362,7 @@ mod tests {
         let mut payload = packet[HEADER_LEN..len].to_vec();
         assert_ne!(payload[..32], plain[..32]);
         assert_eq!(payload[32..], plain[32..]);
-        rustplay_core::crypto::stream::AudioCipher::new(key, iv).decrypt_in_place(&mut payload);
+        airsling_core::crypto::stream::AudioCipher::new(key, iv).decrypt_in_place(&mut payload);
         assert_eq!(payload, plain);
     }
 }

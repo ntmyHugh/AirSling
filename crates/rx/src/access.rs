@@ -7,7 +7,7 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
-use rustplay_core::identity::{PairingRecord, PairingStore};
+use airsling_core::identity::{PairingRecord, PairingStore};
 use tokio::sync::oneshot;
 
 // How long a connection waits for the user to answer an access request.
@@ -45,7 +45,7 @@ impl PinConfig {
             .as_deref()
             .map(str::trim)
             .filter(|p| p.len() == 4 && p.chars().all(|c| c.is_ascii_digit()))
-            .map_or_else(rustplay_core::crypto::pin::random_pin, str::to_owned)
+            .map_or_else(airsling_core::crypto::pin::random_pin, str::to_owned)
     }
 }
 
@@ -223,7 +223,7 @@ impl AccessState {
 }
 
 // Removes the PIN pairing of a device, so it has to enter a code again. Works with the receiver off.
-pub fn forget_paired_device(device_id: &str) -> rustplay_core::Result<bool> {
+pub fn forget_paired_device(device_id: &str) -> airsling_core::Result<bool> {
     let mut store = PairingStore::load_clients()?;
     store.remove(&normalize(device_id))
 }
@@ -306,7 +306,7 @@ mod tests {
 
     #[test]
     fn pairings_are_stored_and_found_by_key() {
-        let dir = std::env::temp_dir().join(format!("rustplay-access-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("airsling-access-{}", std::process::id()));
         let path = dir.join("client-pairings.plist");
         let state = AccessState::new(PinConfig::default(), Some(path.clone()));
         assert!(!state.is_paired(&[5; 32]));

@@ -16,7 +16,7 @@
     ProcessorArchitecture="x64" />
 
   <Properties>
-    <DisplayName>RustPlay</DisplayName>
+    <DisplayName>AirSling</DisplayName>
     <PublisherDisplayName>$(PublisherDisplayName)</PublisherDisplayName>
     <Logo>Assets\StoreLogo.png</Logo>
   </Properties>
@@ -38,10 +38,10 @@
   </Capabilities>
 
   <Applications>
-    <Application Id="RustPlay" Executable="RustPlay.exe" EntryPoint="Windows.FullTrustApplication">
+    <Application Id="AirSling" Executable="AirSling.exe" EntryPoint="Windows.FullTrustApplication">
       <uap:VisualElements
-        DisplayName="RustPlay"
-        Description="RustPlay"
+        DisplayName="AirSling"
+        Description="AirSling"
         BackgroundColor="transparent"
         Square150x150Logo="Assets\Square150x150Logo.png"
         Square44x44Logo="Assets\Square44x44Logo.png">
@@ -50,8 +50,8 @@
       </uap:VisualElements>
       <Extensions>
         <!-- Same TaskId as crates/gui/src/autostart.rs; the user turns it on from the app. -->
-        <desktop:Extension Category="windows.startupTask" Executable="RustPlay.exe" EntryPoint="Windows.FullTrustApplication">
-          <desktop:StartupTask TaskId="RustPlayStartup" Enabled="false" DisplayName="RustPlay" />
+        <desktop:Extension Category="windows.startupTask" Executable="AirSling.exe" EntryPoint="Windows.FullTrustApplication">
+          <desktop:StartupTask TaskId="AirSlingStartup" Enabled="false" DisplayName="AirSling" />
         </desktop:Extension>
       </Extensions>
     </Application>
@@ -60,7 +60,7 @@
   <Extensions>
     <!-- The receiver listens on TCP 7000 plus dynamic TCP/UDP ports for video, audio and timing. -->
     <desktop2:Extension Category="windows.firewallRules">
-      <desktop2:FirewallRules Executable="RustPlay.exe">
+      <desktop2:FirewallRules Executable="AirSling.exe">
         <desktop2:Rule Direction="in" IPProtocol="TCP" Profile="domainAndPrivate" LocalPortMin="1024" LocalPortMax="65535" />
         <desktop2:Rule Direction="in" IPProtocol="UDP" Profile="domainAndPrivate" LocalPortMin="1024" LocalPortMax="65535" />
       </desktop2:FirewallRules>

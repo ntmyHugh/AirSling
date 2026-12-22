@@ -5,10 +5,10 @@ use std::sync::mpsc::{self, Receiver, RecvTimeoutError, SyncSender, TryRecvError
 use std::time::{Duration, Instant};
 
 use aes::Aes128;
-use rustplay_core::crypto::stream::AesCtrKey;
-use rustplay_core::media::gpu::GpuDevice;
-use rustplay_core::media::video::{DecodedFrame, H264Decoder, OverlayTexts, Presenter, PresenterOptions};
-use rustplay_core::{Error, Result};
+use airsling_core::crypto::stream::AesCtrKey;
+use airsling_core::media::gpu::GpuDevice;
+use airsling_core::media::video::{DecodedFrame, H264Decoder, OverlayTexts, Presenter, PresenterOptions};
+use airsling_core::{Error, Result};
 use ctr::Ctr128BE;
 use ctr::cipher::{KeyIvInit, StreamCipher};
 use tokio::io::AsyncReadExt;
@@ -255,7 +255,7 @@ impl MirrorStream {
         parent: &CancellationToken,
         disconnect: CancellationToken,
     ) -> Result<Self> {
-        let listener = TcpListener::bind((rustplay_core::net::listen_addr(peer.ip()), 0)).await?;
+        let listener = TcpListener::bind((airsling_core::net::listen_addr(peer.ip()), 0)).await?;
         let data_port = listener.local_addr()?.port();
         let cancel = parent.child_token();
         let shared = Arc::new(VideoShared {
@@ -360,7 +360,7 @@ fn open_window(window: MirrorWindow, attach: Attach) -> Result<()> {
         windows: Arc::clone(&window.windows),
     };
     let spawned = std::thread::Builder::new()
-        .name("rustplay-video".into())
+        .name("airsling-video".into())
         .spawn(move || window_thread(&ctx, attach, &control_rx));
     match spawned {
         Ok(thread) => {
@@ -585,7 +585,7 @@ impl Prewarm {
             return;
         }
         let this = Arc::clone(self);
-        let spawned = std::thread::Builder::new().name("rustplay-video-prewarm".into()).spawn(move || {
+        let spawned = std::thread::Builder::new().name("airsling-video-prewarm".into()).spawn(move || {
             let started = Instant::now();
             let created = GpuDevice::create().and_then(|gpu| Ok((Arc::clone(&gpu), H264Decoder::new(gpu)?)));
             match created {
@@ -759,7 +759,7 @@ fn detacher(shared: &Arc<VideoShared>) -> Box<dyn Fn() + Send> {
 fn window_thread(ctx: &WindowContext, first: Attach, control: &Receiver<Control<Attach>>) {
     let opened = Instant::now();
     let config = ctx.live.get();
-    let mut sink = match rustplay_core::media::init_thread().and_then(|()| VideoSink::open(&first.title, ctx, &first.device, &config)) {
+    let mut sink = match airsling_core::media::init_thread().and_then(|()| VideoSink::open(&first.title, ctx, &first.device, &config)) {
         Ok(sink) => {
             tracing::debug!(peer = %first.peer, "ventana de vídeo lista en {} ms", opened.elapsed().as_millis());
             Some(sink)

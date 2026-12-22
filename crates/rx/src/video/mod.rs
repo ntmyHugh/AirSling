@@ -15,9 +15,9 @@ use std::time::{Duration, Instant};
 
 use bytes::Bytes;
 use plist::{Dictionary, Value};
-use rustplay_core::media::player::{PlaybackStatus, PlayerCommand, PlayerOptions, StartAt, VideoPlayer};
-use rustplay_core::rtsp::{Request, Response};
-use rustplay_core::Result;
+use airsling_core::media::player::{PlaybackStatus, PlayerCommand, PlayerOptions, StartAt, VideoPlayer};
+use airsling_core::rtsp::{Request, Response};
+use airsling_core::Result;
 use tokio::sync::mpsc;
 
 use crate::RxEvent;
@@ -199,7 +199,7 @@ impl Hub {
 
     #[cfg(test)]
     pub fn disabled(events: mpsc::Sender<RxEvent>) -> Arc<Self> {
-        let factory: PlayerFactory = Arc::new(|_| Err(rustplay_core::Error::NotImplemented("reproductor de vídeo")));
+        let factory: PlayerFactory = Arc::new(|_| Err(airsling_core::Error::NotImplemented("reproductor de vídeo")));
         Self::new(false, 0, String::new(), String::new(), Vec::new(), factory, events)
     }
 

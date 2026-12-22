@@ -33,6 +33,101 @@ dependencies = [
 ]
 
 [[package]]
+name = "airsling"
+version = "0.2.0"
+dependencies = [
+ "airsling-core",
+ "airsling-rx",
+ "airsling-tx",
+ "embed-resource",
+ "plist",
+ "serde_json",
+ "sha2",
+ "tokio",
+ "tracing",
+ "tracing-subscriber",
+ "windows",
+ "windows-numerics",
+]
+
+[[package]]
+name = "airsling-cli"
+version = "0.2.0"
+dependencies = [
+ "airsling-core",
+ "airsling-rx",
+ "airsling-tx",
+ "clap",
+ "tokio",
+ "tracing",
+ "tracing-subscriber",
+]
+
+[[package]]
+name = "airsling-core"
+version = "0.2.0"
+dependencies = [
+ "aes",
+ "bytes",
+ "cbc",
+ "chacha20",
+ "chacha20poly1305",
+ "ctr",
+ "ed25519-dalek",
+ "hkdf",
+ "num-bigint",
+ "plist",
+ "poly1305",
+ "rand",
+ "rtrb",
+ "sha1",
+ "sha2",
+ "thiserror",
+ "tokio",
+ "tokio-util",
+ "tracing",
+ "uuid",
+ "windows",
+ "windows-core",
+ "windows-future",
+ "windows-numerics",
+ "x25519-dalek",
+]
+
+[[package]]
+name = "airsling-rx"
+version = "0.2.0"
+dependencies = [
+ "aes",
+ "airsling-core",
+ "bytes",
+ "ctr",
+ "ed25519-dalek",
+ "plist",
+ "tokio",
+ "tokio-util",
+ "tracing",
+]
+
+[[package]]
+name = "airsling-tx"
+version = "0.2.0"
+dependencies = [
+ "aes",
+ "airsling-core",
+ "airsling-rx",
+ "bytes",
+ "cbc",
+ "chacha20poly1305",
+ "plist",
+ "rand",
+ "tokio",
+ "tokio-util",
+ "tracing",
+ "uuid",
+]
+
+[[package]]
 name = "anstream"
 version = "1.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -733,101 +828,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cfcb3a22ef46e85b45de6ee7e79d063319ebb6594faafcf1c225ea92ab6e9b92"
 dependencies = [
  "semver",
-]
-
-[[package]]
-name = "rustplay"
-version = "0.2.0"
-dependencies = [
- "embed-resource",
- "plist",
- "rustplay-core",
- "rustplay-rx",
- "rustplay-tx",
- "serde_json",
- "sha2",
- "tokio",
- "tracing",
- "tracing-subscriber",
- "windows",
- "windows-numerics",
-]
-
-[[package]]
-name = "rustplay-cli"
-version = "0.2.0"
-dependencies = [
- "clap",
- "rustplay-core",
- "rustplay-rx",
- "rustplay-tx",
- "tokio",
- "tracing",
- "tracing-subscriber",
-]
-
-[[package]]
-name = "rustplay-core"
-version = "0.2.0"
-dependencies = [
- "aes",
- "bytes",
- "cbc",
- "chacha20",
- "chacha20poly1305",
- "ctr",
- "ed25519-dalek",
- "hkdf",
- "num-bigint",
- "plist",
- "poly1305",
- "rand",
- "rtrb",
- "sha1",
- "sha2",
- "thiserror",
- "tokio",
- "tokio-util",
- "tracing",
- "uuid",
- "windows",
- "windows-core",
- "windows-future",
- "windows-numerics",
- "x25519-dalek",
-]
-
-[[package]]
-name = "rustplay-rx"
-version = "0.2.0"
-dependencies = [
- "aes",
- "bytes",
- "ctr",
- "ed25519-dalek",
- "plist",
- "rustplay-core",
- "tokio",
- "tokio-util",
- "tracing",
-]
-
-[[package]]
-name = "rustplay-tx"
-version = "0.2.0"
-dependencies = [
- "aes",
- "bytes",
- "cbc",
- "chacha20poly1305",
- "plist",
- "rand",
- "rustplay-core",
- "rustplay-rx",
- "tokio",
- "tokio-util",
- "tracing",
- "uuid",
 ]
 
 [[package]]

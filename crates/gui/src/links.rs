@@ -2,8 +2,8 @@ use windows::Win32::UI::Shell::ShellExecuteW;
 use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
 use windows::core::{PCWSTR, w};
 
-// Project and donation pages shown on the «Acerca de» page.
-pub const GITHUB: &str = "https://github.com/alvarilloo/rustplay";
+// AirSling project page and the original RustPlay author's donation pages, shown on «Acerca de».
+pub const GITHUB: &str = "https://github.com/ntmyHugh/AirSling";
 pub const KOFI: &str = "https://ko-fi.com/alvarilloo";
 pub const PAYPAL: &str = "https://paypal.me/alvarilloo";
 

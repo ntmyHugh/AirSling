@@ -1,7 +1,7 @@
 // Bodies and query strings of the AirPlay video requests (POST /play, POST /action, /scrub, /rate).
 use plist::{Dictionary, Value};
-use rustplay_core::media::player::StartAt;
-use rustplay_core::{Error, Result};
+use airsling_core::media::player::StartAt;
+use airsling_core::{Error, Result};
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct PlayRequest {

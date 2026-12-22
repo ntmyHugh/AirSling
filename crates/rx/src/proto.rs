@@ -1,5 +1,5 @@
-use rustplay_core::media::audio::AudioCodec;
-use rustplay_core::{Error, Result};
+use airsling_core::media::audio::AudioCodec;
+use airsling_core::{Error, Result};
 use plist::Value;
 
 pub const DEFAULT_SAMPLE_RATE: u32 = 44_100;

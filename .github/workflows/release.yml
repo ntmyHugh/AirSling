@@ -41,7 +41,7 @@ jobs:
         run: cargo test --workspace
 
       - name: Build
-        run: cargo build --release -p rustplay -p rustplay-cli
+        run: cargo build --release -p airsling -p airsling-cli
 
       - name: Make sure Inno Setup is available
         shell: pwsh
@@ -56,10 +56,10 @@ jobs:
           ./packaging/build-msix.ps1 -SkipBuild -Sign
           ./packaging/build-portable.ps1 -SkipBuild
           New-Item -ItemType Directory -Force out | Out-Null
-          Copy-Item "target/installer/RustPlay-Setup-$env:VERSION.exe" out
-          Copy-Item "target/msix/RustPlay_$($env:VERSION).0_x64.msix" out
-          Copy-Item "target/msix/RustPlay-dev.cer" out
-          Copy-Item "dist/RustPlay-$env:VERSION-portable.zip" out
+          Copy-Item "target/installer/AirSling-Setup-$env:VERSION.exe" out
+          Copy-Item "target/msix/AirSling_$($env:VERSION).0_x64.msix" out
+          Copy-Item "target/msix/AirSling-dev.cer" out
+          Copy-Item "dist/AirSling-$env:VERSION-portable.zip" out
           # `<hex>  <name>` per file: the updater reads <installer>.sha256, and SHA256SUMS covers the rest.
           Get-ChildItem out -File | Where-Object { $_.Extension -ne ".sha256" } | ForEach-Object {
             $hash = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower()
@@ -72,24 +72,24 @@ jobs:
         shell: pwsh
         run: |
           $notes = @"
-          RustPlay $env:VERSION: free, open-source AirPlay sender and receiver for Windows.
+          AirSling $env:VERSION: free, open-source AirPlay sender and receiver for Windows.
 
           ## Installation
 
           **Installer (recommended)**
-          1. Download ``RustPlay-Setup-$env:VERSION.exe``.
+          1. Download ``AirSling-Setup-$env:VERSION.exe``.
           2. Run it and follow the steps. If Windows SmartScreen warns about an unknown publisher, click *More info* then *Run anyway*.
-          3. When asked, allow RustPlay on **private networks** in the Windows Firewall.
-          4. Open RustPlay from the Start menu. The app updates itself from new releases.
+          3. When asked, allow AirSling on **private networks** in the Windows Firewall.
+          4. Open AirSling from the Start menu. The app updates itself from new releases.
 
-          **MSIX package**: import ``RustPlay-dev.cer`` into *Trusted People* (as administrator), then open ``RustPlay_$($env:VERSION).0_x64.msix``.
+          **MSIX package**: import ``AirSling-dev.cer`` into *Trusted People* (as administrator), then open ``AirSling_$($env:VERSION).0_x64.msix``.
 
-          **Portable**: unzip ``RustPlay-$env:VERSION-portable.zip`` anywhere and run ``RustPlay.exe``. It does not update itself.
+          **Portable**: unzip ``AirSling-$env:VERSION-portable.zip`` anywhere and run ``AirSling.exe``. It does not update itself.
 
           Checksums of every file are in ``SHA256SUMS``.
           "@
           gh release view $env:TAG 2>$null
           if ($LASTEXITCODE -ne 0) {
-            gh release create $env:TAG --title "RustPlay $env:VERSION" --notes "$notes" --verify-tag
+            gh release create $env:TAG --title "AirSling $env:VERSION" --notes "$notes" --verify-tag
           }
           gh release upload $env:TAG (Get-ChildItem out -File).FullName --clobber

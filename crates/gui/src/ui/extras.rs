@@ -5,7 +5,7 @@ use std::net::SocketAddr;
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
-use rustplay_rx::RxEvent;
+use airsling_rx::RxEvent;
 
 use super::widgets::Style;
 use super::{App, Exp, GAP, Id, Mirror, ROW_H};
@@ -61,7 +61,7 @@ enum Kind {
     Update,
 }
 
-// Microsoft Store «Downloads and updates» page, where Store installs of RustPlay get updated.
+// Microsoft Store «Downloads and updates» page, where Store installs of AirSling get updated.
 const STORE_UPDATES: &str = "ms-windows-store://downloadsandupdates";
 
 impl App {
@@ -174,7 +174,7 @@ impl App {
         self.extras.pending = None;
         self.extras.update = match outcome {
             Outcome::Latest(Some(release)) if crate::update::is_newer(&release.version, env!("CARGO_PKG_VERSION")) => {
-                tracing::info!("hay una versión nueva de RustPlay: {}", release.version);
+                tracing::info!("hay una versión nueva de AirSling: {}", release.version);
                 if self.settings.update_notified != release.version {
                     self.settings.update_notified = release.version.clone();
                     self.settings.save();
@@ -210,8 +210,8 @@ impl App {
     pub fn preview_update(&mut self, state: u8) {
         use std::sync::atomic::Ordering;
         let asset = crate::update::Asset {
-            name: String::from("RustPlay-Setup-9.9.9.exe"),
-            url: String::from("https://github.com/x/y/releases/download/v9.9.9/RustPlay-Setup-9.9.9.exe"),
+            name: String::from("AirSling-Setup-9.9.9.exe"),
+            url: String::from("https://github.com/x/y/releases/download/v9.9.9/AirSling-Setup-9.9.9.exe"),
             size: 48_000_000,
         };
         self.extras.update = match state {
@@ -272,11 +272,11 @@ impl App {
         };
     }
 
-    // Starts the verified installer after the user's confirmation and exits RustPlay.
+    // Starts the verified installer after the user's confirmation and exits AirSling.
     pub(super) fn run_installer(&mut self) {
         let Install::Ready(path, kind) = &self.extras.install else { return };
         if updater::launch(path, *kind, self.settings.update_silent) {
-            tracing::info!("instalador iniciado; RustPlay se cierra para actualizarse");
+            tracing::info!("instalador iniciado; AirSling se cierra para actualizarse");
             // SAFETY: posting to the own window.
             unsafe {
                 let _ = windows::Win32::UI::WindowsAndMessaging::PostMessageW(

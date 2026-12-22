@@ -3,17 +3,17 @@ use std::net::{IpAddr, SocketAddr};
 use std::process::ExitCode;
 use std::time::Duration;
 
-use rustplay_core::Error;
-use rustplay_core::identity::PairingStore;
-use rustplay_core::mdns::DiscoveredDevice;
-use rustplay_core::media::capture::list_monitors;
-use rustplay_rx::{Receiver, ReceiverConfig, RxEvent};
-use rustplay_tx::{AudioOptions, MirrorOptions, Session};
+use airsling_core::Error;
+use airsling_core::identity::PairingStore;
+use airsling_core::mdns::DiscoveredDevice;
+use airsling_core::media::capture::list_monitors;
+use airsling_rx::{Receiver, ReceiverConfig, RxEvent};
+use airsling_tx::{AudioOptions, MirrorOptions, Session};
 use clap::{Parser, Subcommand};
 
 #[derive(Parser)]
 #[command(
-    name = "rustplay-cli",
+    name = "airsling-cli",
     version,
     about = "Emisor y receptor AirPlay para Windows"
 )]
@@ -157,7 +157,7 @@ fn describe(error: &Error) -> String {
 }
 
 async fn list(timeout: u64) -> Result<(), Error> {
-    let devices = rustplay_tx::discover(Duration::from_secs(timeout.max(1))).await?;
+    let devices = airsling_tx::discover(Duration::from_secs(timeout.max(1))).await?;
     if devices.is_empty() {
         println!("No se encontró ningún dispositivo AirPlay.");
         return Ok(());
@@ -209,8 +209,8 @@ async fn list(timeout: u64) -> Result<(), Error> {
 }
 
 async fn dump_txt(timeout: u64) -> Result<(), Error> {
-    for service in [rustplay_core::AIRPLAY_SERVICE, rustplay_core::RAOP_SERVICE] {
-        let mut browser = rustplay_core::mdns::browse(service)?;
+    for service in [airsling_core::AIRPLAY_SERVICE, airsling_core::RAOP_SERVICE] {
+        let mut browser = airsling_core::mdns::browse(service)?;
         let deadline = tokio::time::Instant::now() + Duration::from_secs(timeout.max(1));
         while let Ok(Some(device)) = tokio::time::timeout_at(deadline, browser.next()).await {
             println!("\n{service} «{}» ({}:{})", device.instance, device.host, device.port);
@@ -249,7 +249,7 @@ async fn recv(
         port,
         audio: !no_audio,
         video: !no_video,
-        texts: rustplay_rx::MirrorTexts {
+        texts: airsling_rx::MirrorTexts {
             lock_title: String::from("Pantalla apagada"),
             lock_message: String::from("Enciende la pantalla de «{device}» para seguir duplicando."),
             paused_title: String::from("Conexión en pausa"),
@@ -257,7 +257,7 @@ async fn recv(
             unknown_device: String::from("el iPhone"),
             ..Default::default()
         },
-        pin: rustplay_rx::PinConfig {
+        pin: airsling_rx::PinConfig {
             required: pin.is_some(),
             fixed: pin.filter(|p| !p.trim().is_empty()),
         },
@@ -449,7 +449,7 @@ fn ask_pin() -> Result<String, Error> {
 }
 
 async fn connect_session(query: &str) -> Result<(Session, String), Error> {
-    let devices = rustplay_tx::discover(Duration::from_secs(3)).await?;
+    let devices = airsling_tx::discover(Duration::from_secs(3)).await?;
     let device = match find_device(&devices, query) {
         Lookup::Found(device) => device,
         Lookup::Ambiguous(matches) => {
@@ -481,7 +481,7 @@ async fn connect_session(query: &str) -> Result<(Session, String), Error> {
 }
 
 fn windows() {
-    let list = rustplay_core::media::capture::list_windows();
+    let list = airsling_core::media::capture::list_windows();
     if list.is_empty() {
         println!("No se encontró ninguna ventana que compartir.");
     }

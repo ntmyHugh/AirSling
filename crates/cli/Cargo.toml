@@ -1,14 +1,14 @@
 [package]
-name = "rustplay-cli"
+name = "airsling-cli"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
 
 [dependencies]
-rustplay-core.workspace = true
-rustplay-rx.workspace = true
-rustplay-tx.workspace = true
+airsling-core.workspace = true
+airsling-rx.workspace = true
+airsling-tx.workspace = true
 tokio.workspace = true
 tracing.workspace = true
 tracing-subscriber.workspace = true

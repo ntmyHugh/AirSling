@@ -1,9 +1,9 @@
 use std::net::SocketAddr;
 use std::time::Duration;
 
-use rustplay_core::crypto::session::HapCodec;
-use rustplay_core::rtsp::{ClientCodec, Headers, Protocol, Request, Response};
-use rustplay_core::{Error, Result};
+use airsling_core::crypto::session::HapCodec;
+use airsling_core::rtsp::{ClientCodec, Headers, Protocol, Request, Response};
+use airsling_core::{Error, Result};
 use bytes::{Bytes, BytesMut};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpStream;

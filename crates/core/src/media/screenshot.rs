@@ -133,7 +133,7 @@ mod tests {
 
     #[test]
     fn saves_a_png() {
-        let dir = std::env::temp_dir().join(format!("rustplay-png-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("airsling-png-{}", std::process::id()));
         let path = dir.join("captura.png");
         let image = Image { width: 64, height: 48, pixels: pattern(64, 48) };
         save_png(&path, &image).expect("PNG");
@@ -172,7 +172,7 @@ mod tests {
         assert_eq!((image.width, image.height), (w, h));
         assert_eq!(&image.pixels[..3], &pixels[..3]);
         assert!(image.pixels.iter().skip(3).step_by(4).all(|&a| a == 255), "alfa opaco");
-        let dir = std::env::temp_dir().join(format!("rustplay-shot-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("airsling-shot-{}", std::process::id()));
         let path = dir.join("pantalla.png");
         save_png(&path, &image).expect("PNG");
         check_png(&path, w, h);

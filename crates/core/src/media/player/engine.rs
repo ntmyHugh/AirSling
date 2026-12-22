@@ -262,7 +262,7 @@ impl WinEngine {
     }
 }
 
-// The engine in use: RustPlay's own HLS player for playlists (YouTube and similar apps, which
+// The engine in use: AirSling's own HLS player for playlists (YouTube and similar apps, which
 // the Windows player cannot play), the Windows MediaPlayer for plain files.
 pub(super) enum Engine {
     Native(Box<super::native::Native>),
@@ -280,7 +280,7 @@ macro_rules! delegate {
 
 impl Engine {
     pub(super) fn open(url: &str, gpu: &std::sync::Arc<crate::media::gpu::GpuDevice>) -> Result<Self> {
-        if is_playlist(url) && std::env::var_os("RUSTPLAY_WINDOWS_HLS").is_none() {
+        if is_playlist(url) && std::env::var_os("AIRSLING_WINDOWS_HLS").is_none() {
             return Ok(Self::Native(Box::new(super::native::Native::open(url, gpu)?)));
         }
         Ok(Self::Windows(Box::new(WinEngine::open(url)?)))
@@ -416,15 +416,15 @@ fn wrap(texture: &ID3D11Texture2D) -> Option<IDirect3DSurface> {
 mod tests {
     use super::{WinEngine as Engine, is_playlist};
 
-    // Plays an MP4 (path in RUSTPLAY_TEST_MP4, e.g. the clip the recorder test keeps with
-    // RUSTPLAY_KEEP_MP4) and checks that a decoded picture reaches a texture of ours.
+    // Plays an MP4 (path in AIRSLING_TEST_MP4, e.g. the clip the recorder test keeps with
+    // AIRSLING_KEEP_MP4) and checks that a decoded picture reaches a texture of ours.
     #[test]
     #[ignore = "needs a GPU and an MP4 file"]
     fn plays_a_file_into_a_texture() {
         use crate::media::gpu::GpuDevice;
         use windows::Win32::Graphics::Direct3D11::*;
         use windows::Win32::Graphics::Dxgi::Common::{DXGI_FORMAT_B8G8R8A8_UNORM, DXGI_SAMPLE_DESC};
-        let path = std::env::var("RUSTPLAY_TEST_MP4").expect("RUSTPLAY_TEST_MP4");
+        let path = std::env::var("AIRSLING_TEST_MP4").expect("AIRSLING_TEST_MP4");
         crate::media::mf::ensure_started().expect("COM");
         let gpu = GpuDevice::create().expect("GPU");
         let desc = D3D11_TEXTURE2D_DESC {

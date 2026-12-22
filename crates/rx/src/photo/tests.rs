@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use bytes::{Bytes, BytesMut};
 use plist::{Dictionary, Value};
-use rustplay_core::rtsp::{ClientCodec, Headers, Protocol, Request, Response, ServerCodec};
+use airsling_core::rtsp::{ClientCodec, Headers, Protocol, Request, Response, ServerCodec};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
 use tokio::sync::mpsc;
@@ -45,7 +45,7 @@ fn factory(probe: &Arc<Probe>) -> ViewerFactory {
     let probe = Arc::clone(probe);
     Arc::new(move |_title| {
         if probe.fail_open.load(Ordering::Acquire) {
-            return Err(rustplay_core::Error::NotImplemented("visor de fotos"));
+            return Err(airsling_core::Error::NotImplemented("visor de fotos"));
         }
         *probe.opened.lock().unwrap() += 1;
         probe.closed.store(false, Ordering::Release);
@@ -84,7 +84,7 @@ async fn rig(enabled: bool, video_enabled: bool) -> Rig {
     Rig { hub, probe, addr, events, cancel }
 }
 
-// What rustplay-rx's connection loop does with the hub, minus pairing and RTSP.
+// What airsling-rx's connection loop does with the hub, minus pairing and RTSP.
 async fn serve(mut stream: TcpStream, peer: std::net::SocketAddr, hub: Arc<Hub>, video_enabled: bool, cancel: CancellationToken) {
     let mut codec = ServerCodec;
     let mut inbound = BytesMut::new();

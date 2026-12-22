@@ -185,8 +185,8 @@ impl PairingStore {
     }
 }
 
-// Portable mode: a file named `portable.txt` next to RustPlay.exe keeps every piece of data in a
-// `data` folder next to the executable instead of %APPDATA%\RustPlay.
+// Portable mode: a file named `portable.txt` next to AirSling.exe keeps every piece of data in a
+// `data` folder next to the executable instead of %APPDATA%\AirSling.
 pub const PORTABLE_MARKER: &str = "portable.txt";
 const PORTABLE_DATA: &str = "data";
 
@@ -195,7 +195,7 @@ pub fn portable_data_dir_in(exe_dir: &Path) -> Option<PathBuf> {
     exe_dir.join(PORTABLE_MARKER).is_file().then(|| exe_dir.join(PORTABLE_DATA))
 }
 
-// Folder holding RustPlay.exe when it runs in portable mode.
+// Folder holding AirSling.exe when it runs in portable mode.
 pub fn portable_exe_dir() -> Option<PathBuf> {
     static DIR: std::sync::OnceLock<Option<PathBuf>> = std::sync::OnceLock::new();
     DIR.get_or_init(|| {
@@ -214,21 +214,53 @@ pub fn data_dir() -> Result<PathBuf> {
     if let Some(exe_dir) = portable_exe_dir() {
         let dir = exe_dir.join(PORTABLE_DATA);
         std::fs::create_dir_all(&dir)?;
+        migrate_legacy_files(&dir);
         return Ok(dir);
     }
     let base = std::env::var_os("APPDATA")
         .filter(|v| !v.is_empty())
         .ok_or_else(|| Error::protocol("la variable APPDATA no está definida"))?;
-    let dir = PathBuf::from(base).join(DATA_DIR);
+    data_dir_in(Path::new(&base))
+}
+
+fn data_dir_in(base: &Path) -> Result<PathBuf> {
+    let dir = base.join(DATA_DIR);
+    if !dir.exists() {
+        let legacy = base.join(LEGACY_DATA_DIR);
+        if legacy.is_dir() {
+            if let Err(e) = std::fs::rename(&legacy, &dir) {
+                tracing::warn!("no se pudo migrar la carpeta de datos de RustPlay: {e}");
+            }
+        }
+    }
     std::fs::create_dir_all(&dir)?;
+    migrate_legacy_files(&dir);
     Ok(dir)
+}
+
+// Internal files such as settings.plist and the log keep their old RustPlay prefix in an existing
+// data folder. Rename them so an in-place upgrade keeps the user's settings.
+fn migrate_legacy_files(dir: &Path) {
+    let Ok(entries) = std::fs::read_dir(dir) else { return };
+    for entry in entries.flatten() {
+        let name = entry.file_name().to_string_lossy().to_ascii_lowercase();
+        let Some(suffix) = name.strip_prefix("rustplay.") else { continue };
+        let target = dir.join(format!("airsling.{suffix}"));
+        if !target.exists() {
+            if let Err(e) = std::fs::rename(entry.path(), &target) {
+                tracing::warn!("no se pudo renombrar {}: {e}", entry.file_name().to_string_lossy());
+            }
+        }
+    }
 }
 
 pub fn client_pairings_path() -> Result<PathBuf> {
     Ok(data_dir()?.join(CLIENT_PAIRINGS_FILE))
 }
 
-const DATA_DIR: &str = "RustPlay";
+const DATA_DIR: &str = "AirSling";
+// Previous name of the app's per-user settings folder, migrated on first start.
+const LEGACY_DATA_DIR: &str = "RustPlay";
 
 fn fixed_data<const N: usize>(dict: &Dictionary, key: &str) -> Result<[u8; N]> {
     match dict.get(key) {
@@ -324,7 +356,7 @@ mod tests {
     use super::*;
 
     fn temp_dir(tag: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("rustplay-test-{tag}-{}", uuid::Uuid::new_v4()));
+        let dir = std::env::temp_dir().join(format!("airsling-test-{tag}-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&dir).unwrap();
         dir
     }
@@ -363,6 +395,33 @@ mod tests {
         assert_eq!(portable_data_dir_in(&other), None);
         std::fs::remove_dir_all(dir).ok();
         std::fs::remove_dir_all(other).ok();
+    }
+
+    #[test]
+    fn legacy_data_folder_is_migrated_to_the_new_name() {
+        let base = temp_dir("legacy-data");
+        let legacy = base.join(LEGACY_DATA_DIR);
+        std::fs::create_dir_all(&legacy).unwrap();
+        std::fs::write(legacy.join("settings.plist"), b"settings").unwrap();
+        let dir = data_dir_in(&base).unwrap();
+        assert_eq!(dir, base.join(DATA_DIR));
+        assert_eq!(std::fs::read(dir.join("settings.plist")).unwrap(), b"settings");
+        assert!(!legacy.exists());
+        std::fs::remove_dir_all(base).ok();
+    }
+
+    #[test]
+    fn legacy_data_files_are_renamed_inside_a_portable_data_folder() {
+        let dir = temp_dir("legacy-files");
+        std::fs::write(dir.join("rustplay.plist"), b"settings").unwrap();
+        std::fs::write(dir.join("rustplay.log"), b"log").unwrap();
+        std::fs::write(dir.join("history.json"), b"[]").unwrap();
+        migrate_legacy_files(&dir);
+        assert_eq!(std::fs::read(dir.join("airsling.plist")).unwrap(), b"settings");
+        assert_eq!(std::fs::read(dir.join("airsling.log")).unwrap(), b"log");
+        assert!(dir.join("history.json").exists());
+        assert!(!dir.join("rustplay.plist").exists() && !dir.join("rustplay.log").exists());
+        std::fs::remove_dir_all(dir).ok();
     }
 
     #[test]

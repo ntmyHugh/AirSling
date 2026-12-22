@@ -130,7 +130,7 @@ impl LoopbackCapture {
         match Self::start_mode(CaptureMode::Process) {
             Ok(capture) => {
                 tracing::info!(
-                    "Captura de audio: todas las aplicaciones salvo RustPlay (independiente del volumen de Windows)"
+                    "Captura de audio: todas las aplicaciones salvo AirSling (independiente del volumen de Windows)"
                 );
                 Ok(capture)
             }
@@ -313,7 +313,7 @@ mod tests {
     use std::time::{Duration, Instant};
     use windows::Win32::Media::Audio::Endpoints::IAudioEndpointVolume;
 
-    const CHILD_ENV: &str = "RUSTPLAY_LOOPBACK_TONE_CHILD";
+    const CHILD_ENV: &str = "AIRSLING_LOOPBACK_TONE_CHILD";
     const AMPLITUDE: f32 = 0.15;
 
     #[test]

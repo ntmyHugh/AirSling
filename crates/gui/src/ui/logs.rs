@@ -44,7 +44,7 @@ fn level_label(level: Level) -> &'static str {
 }
 
 pub fn open_folder() {
-    let Ok(dir) = rustplay_core::identity::data_dir() else { return };
+    let Ok(dir) = airsling_core::identity::data_dir() else { return };
     let wide: Vec<u16> = dir.as_os_str().to_string_lossy().encode_utf16().chain(std::iter::once(0)).collect();
     unsafe {
         ShellExecuteW(None, w!("open"), PCWSTR(wide.as_ptr()), None, None, SW_SHOWNORMAL);

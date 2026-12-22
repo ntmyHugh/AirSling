@@ -1,19 +1,19 @@
 [package]
-name = "rustplay"
+name = "airsling"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
-description = "RustPlay: duplicación de pantalla y audio para Windows"
+description = "AirSling: duplicación de pantalla y audio para Windows"
 
 [[bin]]
-name = "RustPlay"
+name = "AirSling"
 path = "src/main.rs"
 
 [dependencies]
-rustplay-core.workspace = true
-rustplay-rx.workspace = true
-rustplay-tx.workspace = true
+airsling-core.workspace = true
+airsling-rx.workspace = true
+airsling-tx.workspace = true
 tokio.workspace = true
 tracing.workspace = true
 tracing-subscriber.workspace = true

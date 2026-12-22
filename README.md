@@ -1,6 +1,6 @@
 <div align="center">
 
-# 📺 RustPlay
+# 📺 AirSling
 
 ### Your screen, anywhere.
 
@@ -10,14 +10,16 @@
 
 </div>
 
+> **Fork note.** AirSling is a fork of [RustPlay](https://github.com/alvarilloo/rustplay) by alvarilloo. This fork adds legacy FairPlay screen mirroring, including compatibility fixes tested against Xiaomi TVs.
+
 > [!NOTE]
-> 🤖 **This app was vibe-coded.** RustPlay was built almost entirely by describing what I wanted to an AI coding assistant and iterating on the result, rather than writing every line by hand. It works well for me, but expect rough edges, and please review the code before trusting it with anything sensitive. Bug reports and pull requests are very welcome!
+> 🤖 **This app was vibe-coded.** AirSling was built almost entirely by describing what I wanted to an AI coding assistant and iterating on the result, rather than writing every line by hand. It works well for me, but expect rough edges, and please review the code before trusting it with anything sensitive. Bug reports and pull requests are very welcome!
 
 ---
 
 ## 📖 Table of contents
 
-1. [👋 What is RustPlay?](#-what-is-rustplay)
+1. [👋 What is AirSling?](#-what-is-airsling)
 2. [🚀 Getting started in 2 minutes](#-getting-started-in-2-minutes)
 3. [✨ Features](#-features)
 4. [🛠️ Something not working?](#️-something-not-working)
@@ -30,9 +32,9 @@
 
 # Part 1 — The simple version 😊
 
-## 👋 What is RustPlay?
+## 👋 What is AirSling?
 
-RustPlay lets your Windows PC talk to Apple devices **without installing anything on the phone**.
+AirSling lets your Windows PC talk to Apple devices **without installing anything on the phone**.
 
 | 📱➡️💻 **Receive** | 💻➡️📺 **Send** |
 |---|---|
@@ -42,7 +44,7 @@ It feels just like AirPlay on a Mac — but on Windows, and free.
 
 ## 🚀 Getting started in 2 minutes
 
-The first time you open RustPlay, a short animated tour walks you through everything:
+The first time you open AirSling, a short animated tour walks you through everything:
 
 <p align="center">
   <img src="docs/img/welcome-1.png" width="32%" alt="Welcome screen" />
@@ -50,21 +52,21 @@ The first time you open RustPlay, a short animated tour walks you through everyt
   <img src="docs/img/welcome-3.png" width="32%" alt="Tips" />
 </p>
 
-> 💡 You can replay the tour any time from **Settings → Introduction to RustPlay**.
+> 💡 You can replay the tour any time from **Settings → Introduction to AirSling**.
 
 ### 📱➡️💻 Show your iPhone on your PC
 
-1. Open RustPlay and go to the **Receive** page.
+1. Open AirSling and go to the **Receive** page.
 2. Turn the switch **on**. Your PC now appears on the network with the name you chose (default: *PC*).
 3. On your iPhone, swipe down from the top-right corner to open **Control Center** and tap **Screen Mirroring**.
-4. Pick your PC from the list. If the iPhone asks for a code, type the 4-digit code RustPlay shows on your PC. 🔢
+4. Pick your PC from the list. If the iPhone asks for a code, type the 4-digit code AirSling shows on your PC. 🔢
 5. Your iPhone appears in a window on your PC. To stop, close the window or press **Stop sharing**.
 
 ### 💻➡️📺 Show your PC on a TV
 
-1. Go to the **Send** page. RustPlay looks for devices on its own.
+1. Go to the **Send** page. AirSling looks for devices on its own.
 2. Click **Duplicate** next to your TV or Apple TV.
-3. The first time, type the PIN shown on the TV. 🔐 RustPlay remembers it afterwards.
+3. The first time, type the PIN shown on the TV. 🔐 AirSling remembers it afterwards.
 4. Your PC screen appears on the TV. Done! 🎉
 
 > ⚠️ Your PC and your devices must be on the **same Wi-Fi / network**.
@@ -134,7 +136,7 @@ Every connection, recording, screenshot and error is logged, grouped by day, wit
 
 <p align="center"><img src="docs/img/settings.png" width="90%" alt="Settings page" /></p>
 
-- 🎨 **Light, dark or system theme**, plus your Windows accent colour or RustPlay orange
+- 🎨 **Light, dark or system theme**, plus your Windows accent colour or AirSling orange
 - 🌍 **Spanish and English**
 - 🚀 **Start with Windows** — quietly, minimized next to the clock, with the receiver already on
 - 🔔 **Windows notifications** when devices connect or something fails
@@ -146,7 +148,7 @@ Every connection, recording, screenshot and error is logged, grouped by day, wit
 
 ### 🩺 Built-in system check
 
-If something doesn't connect, RustPlay can diagnose your PC for you and fix the usual suspects with one click.
+If something doesn't connect, AirSling can diagnose your PC for you and fix the usual suspects with one click.
 
 <p align="center"><img src="docs/img/system-check.png" width="90%" alt="System check" /></p>
 
@@ -159,7 +161,7 @@ It checks your **network profile**, **Windows Firewall**, **discovery (Bonjour)*
 | Problem | Try this |
 |---|---|
 | 😕 My PC doesn't show up on the iPhone | Make sure **Receive** is on and both are on the **same network**. Run **Settings → System check**. |
-| 🔥 Windows asked about the firewall | Allow RustPlay on **private networks**. |
+| 🔥 Windows asked about the firewall | Allow AirSling on **private networks**. |
 | 🌐 "Public network" warning | In Windows network settings, switch your Wi-Fi to **Private**. |
 | 🔢 PIN doesn't appear | Check you're pairing with the right device; the code appears on the TV (sending) or on your PC (receiving). |
 | 🐢 Video is choppy | Lower the resolution or FPS in **Receive → Reception quality**, or use 5 GHz Wi-Fi / Ethernet. |
@@ -189,7 +191,7 @@ It checks your **network profile**, **Windows Firewall**, **discovery (Bonjour)*
 
 ### 🧱 Architecture
 
-RustPlay is a Cargo workspace of five crates:
+AirSling is a Cargo workspace of five crates:
 
 | Crate | Role |
 |---|---|
@@ -237,9 +239,9 @@ A custom **Direct2D + DirectComposition** renderer (no WinUI/Electron/WebView): 
 ### 💻 CLI
 
 ```powershell
-rustplay-cli list                     # discover AirPlay devices
-rustplay-cli recv --name "PC"         # run as a receiver
-rustplay-cli send "Living room TV"    # mirror this PC to a device
+airsling-cli list                     # discover AirPlay devices
+airsling-cli recv --name "PC"         # run as a receiver
+airsling-cli send "Living room TV"    # mirror this PC to a device
 ```
 
 ## 🏗️ Building from source
@@ -247,10 +249,10 @@ rustplay-cli send "Living room TV"    # mirror this PC to a device
 Requirements: Windows 10/11 x64, the stable **Rust** toolchain (`x86_64-pc-windows-msvc`) and the Visual Studio C++ build tools with the Windows SDK.
 
 ```powershell
-git clone https://github.com/alvarilloo/rustplay.git
-cd rustplay
-cargo build --release -p rustplay -p rustplay-cli
-.\target\release\RustPlay.exe
+git clone https://github.com/ntmyHugh/AirSling.git
+cd AirSling
+cargo build --release -p airsling -p airsling-cli
+.\target\release\AirSling.exe
 ```
 
 Run the tests and lints:
@@ -264,7 +266,7 @@ Packaging scripts live in [`packaging/`](packaging): `build-installer.ps1` (Inno
 
 ## 📜 License
 
-RustPlay is licensed under **GPL-3.0-or-later** — see [LICENSE](LICENSE). It derives from or ports knowledge from UxPlay, playfair, MultiDrop, doubletake and FFmpeg; see [NOTICE](NOTICE) for the full attributions.
+AirSling is licensed under **GPL-3.0-or-later** — see [LICENSE](LICENSE). It derives from or ports knowledge from UxPlay, playfair, MultiDrop, doubletake and FFmpeg; see [NOTICE](NOTICE) for the full attributions.
 
 ---
 

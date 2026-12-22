@@ -4,7 +4,7 @@ use std::collections::HashMap;
 use std::net::IpAddr;
 use std::time::Instant;
 
-use rustplay_rx::RxEvent;
+use airsling_rx::RxEvent;
 
 use super::widgets::Style;
 use super::{App, GAP, Id, Mirror, glyph};
@@ -255,7 +255,7 @@ impl App {
         }
     }
 
-    // A sending session still running when RustPlay exits.
+    // A sending session still running when AirSling exits.
     pub(super) fn history_shutdown(&mut self) {
         if let Mirror::Active { key, .. } = &self.mirror.clone()
             && let Some((since, window)) = self.hist.sending.take()
@@ -400,8 +400,8 @@ impl App {
             at(86_400 + 900, Kind::Sent).named("Dormitorio").secs(1800).window(true),
             at(7200, Kind::Connected).named("iPad").address("192.168.1.57"),
             at(7100, Kind::MirrorStarted).named("iPad").address("192.168.1.57").message("2388x1668"),
-            Entry { path: "C:\\Users\\Álvaro\\Videos\\RustPlay\\RustPlay 2026-11-15 10-20-31.mp4".into(), size: 48_500_000, ..at(4000, Kind::Recording).secs(312) },
-            Entry { path: "C:\\Users\\Álvaro\\Pictures\\RustPlay\\Captura 2026-11-15 10-22-02.png".into(), size: 1_340_000, ..at(3900, Kind::Screenshot) },
+            Entry { path: "C:\\Users\\Álvaro\\Videos\\AirSling\\AirSling 2026-11-15 10-20-31.mp4".into(), size: 48_500_000, ..at(4000, Kind::Recording).secs(312) },
+            Entry { path: "C:\\Users\\Álvaro\\Pictures\\AirSling\\Captura 2026-11-15 10-22-02.png".into(), size: 1_340_000, ..at(3900, Kind::Screenshot) },
             at(3000, Kind::MirrorStopped).named("iPad").address("192.168.1.57").secs(4100),
             at(1200, Kind::Error).named("Salón").message("Se perdió la conexión con el dispositivo"),
             at(300, Kind::VideoStarted).named("iPhone de Álvaro").address("192.168.1.42"),

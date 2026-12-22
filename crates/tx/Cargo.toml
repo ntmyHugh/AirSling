@@ -1,12 +1,12 @@
 [package]
-name = "rustplay-tx"
+name = "airsling-tx"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
 
 [dependencies]
-rustplay-core.workspace = true
+airsling-core.workspace = true
 tokio.workspace = true
 tokio-util.workspace = true
 bytes.workspace = true
@@ -19,7 +19,7 @@ chacha20poly1305 = "0.11"
 cbc = "0.2"
 
 [dev-dependencies]
-rustplay-rx.workspace = true
+airsling-rx.workspace = true
 
 [lints]
 workspace = true

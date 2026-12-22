@@ -1,8 +1,8 @@
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
-use rustplay_core::crypto::stream::MirrorEncryptor;
-use rustplay_core::{Error, Result};
+use airsling_core::crypto::stream::MirrorEncryptor;
+use airsling_core::{Error, Result};
 use chacha20poly1305::aead::{AeadInOut, KeyInit};
 use chacha20poly1305::{ChaCha20Poly1305, Nonce};
 use tokio::io::{AsyncWrite, AsyncWriteExt};
@@ -668,7 +668,7 @@ mod tests {
         let length = reference.len();
         let mut audio_header = [0u8; 12];
         audio_header[4..].copy_from_slice(&header[4..12]);
-        rustplay_core::crypto::stream::AudioSealer::new(key)
+        airsling_core::crypto::stream::AudioSealer::new(key)
             .seal_in_place(&audio_header, &mut reference, 0)
             .unwrap();
         assert_eq!(&reference[..length], &payload[..]);
@@ -718,7 +718,7 @@ mod tests {
     // keystream running across frames. Checked against the receiver's own decryptor.
     #[tokio::test]
     async fn legacy_sender_encrypts_frames_with_one_continuous_ctr_stream() {
-        use rustplay_core::crypto::stream::{MirrorEncryptor, mirror_key_from_audio_key};
+        use airsling_core::crypto::stream::{MirrorEncryptor, mirror_key_from_audio_key};
         let key = mirror_key_from_audio_key(&[7u8; 16], 1_234_567_890);
         let (writer, mut reader) = tokio::io::duplex(1 << 16);
         let mut sender = DataSender::with_protection(

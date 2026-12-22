@@ -1,4 +1,4 @@
-use rustplay_core::{Error, Result};
+use airsling_core::{Error, Result};
 use plist::{Dictionary, Value};
 
 use crate::setup::{ALAC_AUDIO_FORMAT, ALAC_COMPRESSION_TYPE, Layout};

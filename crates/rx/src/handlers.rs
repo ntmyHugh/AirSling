@@ -1,6 +1,6 @@
-use rustplay_core::Result;
-use rustplay_core::identity::Identity;
-use rustplay_core::rtsp::{Request, Response};
+use airsling_core::Result;
+use airsling_core::identity::Identity;
+use airsling_core::rtsp::{Request, Response};
 use bytes::Bytes;
 use plist::{Dictionary, Value};
 use tokio::sync::mpsc;

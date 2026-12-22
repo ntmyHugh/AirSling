@@ -3,8 +3,8 @@
 use std::sync::Arc;
 use std::time::Instant;
 
-use rustplay_core::media::audio::AudioDevice;
-use rustplay_rx::{NowPlaying, RemoteCommand};
+use airsling_core::media::audio::AudioDevice;
+use airsling_rx::{NowPlaying, RemoteCommand};
 use windows::Win32::Graphics::Direct2D::ID2D1Bitmap1;
 
 use super::widgets::Style;
@@ -124,7 +124,7 @@ impl App {
     }
 
     pub(super) fn audio_devices_refresh(&mut self) {
-        match rustplay_core::media::audio::render_devices() {
+        match airsling_core::media::audio::render_devices() {
             Ok(devices) => self.audio_ui.devices = devices,
             Err(e) => tracing::warn!("no se pudieron listar los altavoces: {e}"),
         }

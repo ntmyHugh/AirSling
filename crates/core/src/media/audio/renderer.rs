@@ -80,7 +80,7 @@ impl Renderer {
         let sh = shared.clone();
         let device = device.map(str::to_owned);
         let thread = std::thread::Builder::new()
-            .name("rustplay-audio-render".into())
+            .name("airsling-audio-render".into())
             .spawn(move || render_main(sh, consumer, tx, device))
             .map_err(Error::Io)?;
         match rx.recv() {

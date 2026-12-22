@@ -1,4 +1,4 @@
-use rustplay_core::{Error, Result};
+use airsling_core::{Error, Result};
 use plist::{Dictionary, Value};
 
 pub const ALAC_AUDIO_FORMAT: u64 = 0x40000;
@@ -45,7 +45,7 @@ impl Profile {
     }
 
     pub fn from_env() -> Self {
-        std::env::var("RUSTPLAY_TX_PROFILE").map_or(Self::OwnTone, |v| Self::parse(&v))
+        std::env::var("AIRSLING_TX_PROFILE").map_or(Self::OwnTone, |v| Self::parse(&v))
     }
 }
 

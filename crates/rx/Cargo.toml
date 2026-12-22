@@ -1,12 +1,12 @@
 [package]
-name = "rustplay-rx"
+name = "airsling-rx"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
 
 [dependencies]
-rustplay-core.workspace = true
+airsling-core.workspace = true
 tokio.workspace = true
 tokio-util.workspace = true
 bytes.workspace = true

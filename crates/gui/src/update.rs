@@ -1,4 +1,4 @@
-// Looks for a newer RustPlay on the project's GitHub releases. It only reads the public
+// Looks for a newer AirSling on the project's GitHub releases. It only reads the public
 // release metadata; downloading and installing is up to updater.rs, on the user's click.
 
 use std::cmp::Ordering;
@@ -172,7 +172,7 @@ pub(crate) fn open(handle: *mut core::ffi::c_void, what: &str) -> Result<Handle,
 
 // HTTPS GET with WinHTTP; returns the status code and the body.
 fn get(host: &str, path: &str) -> Result<(u32, Vec<u8>), String> {
-    let agent = HSTRING::from(format!("RustPlay/{}", env!("CARGO_PKG_VERSION")));
+    let agent = HSTRING::from(format!("AirSling/{}", env!("CARGO_PKG_VERSION")));
     unsafe {
         let session = open(
             WinHttpOpen(&agent, WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, PCWSTR::null(), PCWSTR::null(), 0),
@@ -244,7 +244,7 @@ pub fn spawn(hwnd: HWND, notify: u32) -> Option<mpsc::Receiver<Outcome>> {
     let (owner, repo) = configured_repo()?;
     let (tx, rx) = mpsc::channel();
     let hwnd = hwnd.0 as isize;
-    let spawned = std::thread::Builder::new().name(String::from("rustplay-update")).spawn(move || {
+    let spawned = std::thread::Builder::new().name(String::from("airsling-update")).spawn(move || {
         tracing::info!("buscando actualizaciones en {API_HOST} ({owner}/{repo})");
         let outcome = check(&owner, &repo);
         match &outcome {
@@ -269,8 +269,8 @@ mod tests {
     fn repo_from_links() {
         assert_eq!(github_repo("https://github.com/"), None);
         assert_eq!(github_repo("https://github.com/someone"), None);
-        assert_eq!(github_repo("https://github.com/someone/rustplay"), Some(("someone".into(), "rustplay".into())));
-        assert_eq!(github_repo("https://github.com/someone/rustplay.git/"), Some(("someone".into(), "rustplay".into())));
+        assert_eq!(github_repo("https://github.com/someone/airsling"), Some(("someone".into(), "airsling".into())));
+        assert_eq!(github_repo("https://github.com/someone/airsling.git/"), Some(("someone".into(), "airsling".into())));
         assert_eq!(github_repo("https://www.github.com/a-b/c_d.e/tree/main"), Some(("a-b".into(), "c_d.e".into())));
         assert_eq!(github_repo("https://gitlab.com/a/b"), None);
         assert_eq!(github_repo("https://github.com/a b/c"), None);
@@ -297,26 +297,26 @@ mod tests {
 
     #[test]
     fn release_json() {
-        let json = r#"{"url":"x","html_url":"https://github.com/me/rustplay/releases/tag/v0.3.0",
-            "tag_name":"v0.3.0","name":"RustPlay 0.3","draft":false,"prerelease":false,"assets":[]}"#;
+        let json = r#"{"url":"x","html_url":"https://github.com/me/airsling/releases/tag/v0.3.0",
+            "tag_name":"v0.3.0","name":"AirSling 0.3","draft":false,"prerelease":false,"assets":[]}"#;
         assert_eq!(
-            parse_release(json, "me", "rustplay"),
-            Some(Release { version: "0.3.0".into(), url: "https://github.com/me/rustplay/releases/tag/v0.3.0".into(), assets: vec![] })
+            parse_release(json, "me", "airsling"),
+            Some(Release { version: "0.3.0".into(), url: "https://github.com/me/airsling/releases/tag/v0.3.0".into(), assets: vec![] })
         );
         let with_assets = r#"{"tag_name":"v1.0.0","assets":[
-            {"name":"RustPlay-Setup-1.0.0.exe","browser_download_url":"https://github.com/me/rustplay/releases/download/v1.0.0/RustPlay-Setup-1.0.0.exe","size":1234},
+            {"name":"AirSling-Setup-1.0.0.exe","browser_download_url":"https://github.com/me/airsling/releases/download/v1.0.0/AirSling-Setup-1.0.0.exe","size":1234},
             {"name":"broken"}]}"#;
-        let release = parse_release(with_assets, "me", "rustplay").unwrap();
+        let release = parse_release(with_assets, "me", "airsling").unwrap();
         assert_eq!(release.assets.len(), 1);
-        assert_eq!((release.assets[0].name.as_str(), release.assets[0].size), ("RustPlay-Setup-1.0.0.exe", 1234));
+        assert_eq!((release.assets[0].name.as_str(), release.assets[0].size), ("AirSling-Setup-1.0.0.exe", 1234));
         let foreign = r#"{"html_url":"https://evil.example/x","tag_name":"1.0.0"}"#;
         assert_eq!(
-            parse_release(foreign, "me", "rustplay").map(|r| r.url),
-            Some("https://github.com/me/rustplay/releases/latest".into())
+            parse_release(foreign, "me", "airsling").map(|r| r.url),
+            Some("https://github.com/me/airsling/releases/latest".into())
         );
-        assert_eq!(parse_release(r#"{"tag_name":"v2.0.0","prerelease":true}"#, "me", "rustplay"), None);
-        assert_eq!(parse_release(r#"{"tag_name":"nightly"}"#, "me", "rustplay"), None);
-        assert_eq!(parse_release(r#"{"message":"Not Found"}"#, "me", "rustplay"), None);
-        assert_eq!(parse_release("not json", "me", "rustplay"), None);
+        assert_eq!(parse_release(r#"{"tag_name":"v2.0.0","prerelease":true}"#, "me", "airsling"), None);
+        assert_eq!(parse_release(r#"{"tag_name":"nightly"}"#, "me", "airsling"), None);
+        assert_eq!(parse_release(r#"{"message":"Not Found"}"#, "me", "airsling"), None);
+        assert_eq!(parse_release("not json", "me", "airsling"), None);
     }
 }

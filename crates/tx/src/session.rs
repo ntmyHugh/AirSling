@@ -2,10 +2,10 @@ use std::collections::{HashMap, VecDeque};
 use std::net::{IpAddr, SocketAddr};
 use std::sync::Arc;
 
-use rustplay_core::identity::{Identity, PairingRecord, PairingStore};
-use rustplay_core::mdns::DiscoveredDevice;
-use rustplay_core::ntp::NtpResponder;
-use rustplay_core::{Error, Result};
+use airsling_core::identity::{Identity, PairingRecord, PairingStore};
+use airsling_core::mdns::DiscoveredDevice;
+use airsling_core::ntp::NtpResponder;
+use airsling_core::{Error, Result};
 use tokio::net::UdpSocket;
 use tokio::sync::Mutex;
 
@@ -206,7 +206,7 @@ impl Session {
         let silence = audio::encode_silence()?;
         let capture = PendingCapture::start()?;
 
-        let local = rustplay_core::net::listen_addr(self.peer.ip());
+        let local = airsling_core::net::listen_addr(self.peer.ip());
         let mut ntp = NtpResponder::bind(self.peer.ip()).await?;
         let control_socket = UdpSocket::bind((local, 0)).await?;
         let data_socket = UdpSocket::bind((local, 0)).await?;
@@ -491,7 +491,7 @@ async fn send_stream_setup(
     n: &Negotiation<'_>,
     layout: Layout,
     with_session_fields: bool,
-) -> Result<rustplay_core::rtsp::Response> {
+) -> Result<airsling_core::rtsp::Response> {
     let stream = StreamSetup { layout, ..n.stream };
     let mut root = setup::stream_plist(&stream, n.profile);
     if with_session_fields {
@@ -680,7 +680,7 @@ where
 mod tests {
     use std::sync::Mutex as StdMutex;
 
-    use rustplay_core::rtsp::{Response, ServerCodec};
+    use airsling_core::rtsp::{Response, ServerCodec};
     use bytes::BytesMut;
     use plist::{Dictionary, Value};
     use tokio::io::{AsyncReadExt, AsyncWriteExt};

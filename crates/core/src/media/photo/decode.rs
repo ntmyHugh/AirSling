@@ -192,7 +192,7 @@ pub(crate) mod tests {
         mf::ensure_com().unwrap();
         static COUNTER: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
         let n = COUNTER.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        let name = format!("rustplay-photo-{}-{n}.bin", std::process::id());
+        let name = format!("airsling-photo-{}-{n}.bin", std::process::id());
         let path = std::env::temp_dir().join(name);
         let wide = HSTRING::from(path.as_os_str());
         // SAFETY: objetos WIC propios en este hilo.

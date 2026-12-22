@@ -6,7 +6,7 @@ use windows::Win32::Networking::WinHttp::*;
 use windows::core::{HSTRING, PCWSTR, w};
 
 const MAX_BODY: usize = 96 * 1024 * 1024;
-const AGENT: &str = "RustPlay (AirPlay video)";
+const AGENT: &str = "AirSling (AirPlay video)";
 
 struct Handle(*mut c_void);
 

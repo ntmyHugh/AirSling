@@ -1,4 +1,4 @@
-// Developer preview: with RUSTPLAY_PREVIEW=<folder>, RustPlay opens off screen without the network,
+// Developer preview: with AIRSLING_PREVIEW=<folder>, AirSling opens off screen without the network,
 // the tray or saving settings, walks every page in light and dark (and the start-up
 // animation) and saves PNG captures in that folder, then exits. Used to review the design.
 
@@ -19,7 +19,7 @@ use crate::ui::{App, Page};
 static ACTIVE: AtomicBool = AtomicBool::new(false);
 
 pub fn dir() -> Option<PathBuf> {
-    std::env::var_os("RUSTPLAY_PREVIEW").map(PathBuf::from)
+    std::env::var_os("AIRSLING_PREVIEW").map(PathBuf::from)
 }
 
 pub fn enable() {
@@ -120,7 +120,7 @@ impl Script {
         app.preview_scroll(shot.scroll);
         app.render();
         let path = self.dir.join(format!("{}.png", shot.name));
-        match capture(hwnd).and_then(|image| rustplay_core::media::screenshot::save_png(&path, &image).map_err(|e| e.to_string())) {
+        match capture(hwnd).and_then(|image| airsling_core::media::screenshot::save_png(&path, &image).map_err(|e| e.to_string())) {
             Ok(()) => tracing::info!("vista previa guardada: {}", path.display()),
             Err(e) => tracing::warn!("no se pudo guardar la vista previa {}: {e}", path.display()),
         }
@@ -130,7 +130,7 @@ impl Script {
     }
 }
 
-fn capture(hwnd: HWND) -> Result<rustplay_core::media::screenshot::Image, String> {
+fn capture(hwnd: HWND) -> Result<airsling_core::media::screenshot::Image, String> {
     // SAFETY: GDI objects are created, used and released here; the window belongs to this thread.
     unsafe {
         let mut client = Default::default();
@@ -167,7 +167,7 @@ fn capture(hwnd: HWND) -> Result<rustplay_core::media::screenshot::Image, String
         for px in pixels.chunks_exact_mut(4) {
             px[3] = 255;
         }
-        Ok(rustplay_core::media::screenshot::Image { width: w as u32, height: h as u32, pixels })
+        Ok(airsling_core::media::screenshot::Image { width: w as u32, height: h as u32, pixels })
     }
 }
 

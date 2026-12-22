@@ -193,7 +193,7 @@ mod tests {
     fn shell_surfaces_and_own_windows_are_excluded() {
         let desktop = WindowCandidate { class: String::from("Progman"), ..window("Program Manager") };
         let taskbar = WindowCandidate { class: String::from("Shell_TrayWnd"), ..window("Barra de tareas") };
-        let mine = WindowCandidate { pid: 7, ..window("RustPlay") };
+        let mine = WindowCandidate { pid: 7, ..window("AirSling") };
         assert!(filter_windows(vec![desktop, taskbar, mine], 7).is_empty());
     }
 }

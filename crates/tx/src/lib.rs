@@ -19,14 +19,14 @@ use std::time::Duration;
 
 use tokio::time::Instant;
 
-use rustplay_core::mdns;
-pub use rustplay_core::mdns::DiscoveredDevice;
-use rustplay_core::Result;
+use airsling_core::mdns;
+pub use airsling_core::mdns::DiscoveredDevice;
+use airsling_core::Result;
 
 pub async fn discover(timeout: Duration) -> Result<Vec<DiscoveredDevice>> {
     let (airplay, raop) = tokio::join!(
-        collect(rustplay_core::AIRPLAY_SERVICE, timeout),
-        collect(rustplay_core::RAOP_SERVICE, timeout)
+        collect(airsling_core::AIRPLAY_SERVICE, timeout),
+        collect(airsling_core::RAOP_SERVICE, timeout)
     );
     let (airplay, raop) = match (airplay, raop) {
         (Err(e), Err(_)) => return Err(e),

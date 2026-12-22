@@ -844,7 +844,7 @@ unsafe fn toggle_fullscreen(hwnd: HWND, st: &mut WndState) {
     }
 }
 
-// The executable's icon resource 1 (RustPlay's logo), if it has one.
+// The executable's icon resource 1 (AirSling's logo), if it has one.
 fn app_icon(instance: windows::Win32::Foundation::HINSTANCE, size: i32) -> HICON {
     // SAFETY: carga de un recurso del propio módulo; un fallo deja el icono por defecto.
     unsafe {
@@ -869,7 +869,7 @@ fn ui_thread(
                 return;
             }
         };
-        let class = w!("RustPlayMirrorWindow");
+        let class = w!("AirSlingMirrorWindow");
         let wc = WNDCLASSEXW {
             cbSize: size_of::<WNDCLASSEXW>() as u32,
             style: CS_DBLCLKS,
@@ -991,7 +991,7 @@ impl Presenter {
         let (t, s) = (title.to_owned(), shared.clone());
         let flags = (options.fullscreen, options.always_on_top, options.borderless);
         let ui = std::thread::Builder::new()
-            .name("rustplay-presenter-ui".into())
+            .name("airsling-presenter-ui".into())
             .spawn(move || ui_thread(t, flags, s, tx))
             .map_err(|e| Error::Media(format!("no se pudo crear el hilo de la ventana: {e}")))?;
         let hwnd = match rx.recv() {

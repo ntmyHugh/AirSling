@@ -1,8 +1,8 @@
-use rustplay_core::crypto::fairplay::FairPlayClient;
-use rustplay_core::crypto::hap::{PairClient, SessionKeys, Step};
-use rustplay_core::crypto::stream::{audio_key, control_keys, control_keys_from};
-use rustplay_core::identity::{Identity, PairingRecord};
-use rustplay_core::{Error, Result};
+use airsling_core::crypto::fairplay::FairPlayClient;
+use airsling_core::crypto::hap::{PairClient, SessionKeys, Step};
+use airsling_core::crypto::stream::{audio_key, control_keys, control_keys_from};
+use airsling_core::identity::{Identity, PairingRecord};
+use airsling_core::{Error, Result};
 
 use crate::conn::{RtspConn, ensure_ok};
 use crate::info::{PairingKind, ReceiverInfo};

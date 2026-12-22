@@ -1,6 +1,6 @@
 // Windows notifications: WinRT toasts, or a notification-area balloon when toasts are unavailable.
 //
-// The MSIX package has its own identity. Unpackaged, RustPlay gives its process an explicit
+// The MSIX package has its own identity. Unpackaged, AirSling gives its process an explicit
 // AppUserModelID and registers it under HKCU\Software\Classes\AppUserModelId (display name and
 // icon), which lets an unpackaged app show toasts without a Start-menu shortcut.
 
@@ -14,9 +14,9 @@ use windows::Win32::UI::Shell::SetCurrentProcessExplicitAppUserModelID;
 use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowThreadProcessId, PostMessageW};
 use windows::core::{HSTRING, IInspectable, PCWSTR, w};
 
-// Must match AppUserModelID in packaging/inno/RustPlay.iss.
-pub const AUMID: &str = "RustPlay.App";
-const AUMID_KEY: &str = r"Software\Classes\AppUserModelId\RustPlay.App";
+// Must match AppUserModelID in packaging/inno/AirSling.iss.
+pub const AUMID: &str = "AirSling.App";
+const AUMID_KEY: &str = r"Software\Classes\AppUserModelId\AirSling.App";
 
 // Called once at start-up, before any window is created.
 pub fn init_identity() {
@@ -30,7 +30,7 @@ pub fn init_identity() {
         }
     }
     let key = HSTRING::from(AUMID_KEY);
-    set_value(&key, w!("DisplayName"), "RustPlay");
+    set_value(&key, w!("DisplayName"), "AirSling");
     if let Some(icon) = icon_file() {
         set_value(&key, w!("IconUri"), &icon);
     }
@@ -42,14 +42,14 @@ fn set_value(key: &HSTRING, name: PCWSTR, value: &str) {
         RegSetKeyValueW(HKEY_CURRENT_USER, key, name, REG_SZ.0, Some(wide.as_ptr().cast()), (wide.len() * 2) as u32)
     };
     if result.is_err() {
-        tracing::warn!("no se pudo registrar RustPlay para las notificaciones: {result:?}");
+        tracing::warn!("no se pudo registrar AirSling para las notificaciones: {result:?}");
     }
 }
 
 // The logo as a PNG file in the data folder, which is what the notification centre shows.
 fn icon_file() -> Option<String> {
     const LOGO: &[u8] = include_bytes!("../assets/logo.png");
-    let path = rustplay_core::identity::data_dir().ok()?.join("notification.png");
+    let path = airsling_core::identity::data_dir().ok()?.join("notification.png");
     let current = std::fs::metadata(&path).map(|m| m.len()).ok();
     if current != Some(LOGO.len() as u64) {
         if let Some(dir) = path.parent() {
@@ -60,7 +60,7 @@ fn icon_file() -> Option<String> {
     Some(path.display().to_string())
 }
 
-// True when the foreground window belongs to RustPlay (the main window or a mirror window).
+// True when the foreground window belongs to AirSling (the main window or a mirror window).
 pub fn own_window_in_foreground() -> bool {
     unsafe {
         let window = GetForegroundWindow();
@@ -137,7 +137,7 @@ impl Notifier {
         notifier.Show(&toast)
     }
 
-    // Shows a notification unless one of RustPlay's own windows is in front.
+    // Shows a notification unless one of AirSling's own windows is in front.
     pub fn show(&mut self, title: &str, body: &str) {
         if own_window_in_foreground() {
             return;
@@ -154,10 +154,10 @@ impl Notifier {
         if let Backend::Toast(notifier) = &self.backend {
             match notifier.Setting() {
                 Ok(NotificationSetting::Enabled) => {}
-                // The user or a policy turned RustPlay's notifications off in Windows.
+                // The user or a policy turned AirSling's notifications off in Windows.
                 Ok(_) => return,
                 Err(e) => {
-                    tracing::warn!("Windows no reconoce las notificaciones de RustPlay, se usará el área de notificación: {e}");
+                    tracing::warn!("Windows no reconoce las notificaciones de AirSling, se usará el área de notificación: {e}");
                     self.backend = Backend::Balloon;
                 }
             }

@@ -2,8 +2,8 @@ use std::net::{IpAddr, SocketAddr, UdpSocket as StdUdpSocket};
 use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
 
-use rustplay_core::ntp::{NTP_EPOCH_OFFSET, REQUEST_LEN, NtpTimestamp, build_reply};
-use rustplay_core::{Error, Result};
+use airsling_core::ntp::{NTP_EPOCH_OFFSET, REQUEST_LEN, NtpTimestamp, build_reply};
+use airsling_core::{Error, Result};
 use tokio::net::UdpSocket;
 use tokio::task::JoinHandle;
 
@@ -45,7 +45,7 @@ pub fn video_timestamp(at: Instant, bias: Duration) -> u64 {
 // Binds `count` consecutive UDP ports (timing, control, data). With `range` the search is
 // limited to it; otherwise the first port is chosen by the OS.
 pub fn allocate_consecutive_udp(count: usize, range: Option<(u16, u16)>, peer: IpAddr) -> Result<Vec<StdUdpSocket>> {
-    let local = rustplay_core::net::listen_addr(peer);
+    let local = airsling_core::net::listen_addr(peer);
     allocate_with(count, range, |port| StdUdpSocket::bind(SocketAddr::from((local, port))))
 }
 

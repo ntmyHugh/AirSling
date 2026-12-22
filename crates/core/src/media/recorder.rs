@@ -107,7 +107,7 @@ impl Recorder {
         let thread_shared = Arc::clone(&shared);
         let notify: Notify = Box::new(notify);
         let thread = std::thread::Builder::new()
-            .name("rustplay-recorder".into())
+            .name("airsling-recorder".into())
             .spawn(move || run(config, &rx, &thread_shared, &notify))
             .map_err(|e| Error::Media(format!("no se pudo crear el hilo de grabación: {e}")))?;
         Ok(Self { tx, shared, started: Instant::now(), audio, thread: Mutex::new(Some(thread)) })
@@ -490,10 +490,10 @@ fn home_folder(id: &GUID, fallback: &str) -> PathBuf {
     known_folder(id)
         .or_else(|| std::env::var_os("USERPROFILE").map(|home| PathBuf::from(home).join(fallback)))
         .unwrap_or_else(|| PathBuf::from(fallback))
-        .join("RustPlay")
+        .join("AirSling")
 }
 
-// Videos\RustPlay.
+// Videos\AirSling.
 pub fn default_recordings_dir() -> PathBuf {
     if let Some(dir) = crate::identity::portable_exe_dir() {
         return dir.join("Recordings");
@@ -501,7 +501,7 @@ pub fn default_recordings_dir() -> PathBuf {
     home_folder(&FOLDERID_Videos, "Videos")
 }
 
-// Pictures\RustPlay.
+// Pictures\AirSling.
 pub fn default_screenshots_dir() -> PathBuf {
     if let Some(dir) = crate::identity::portable_exe_dir() {
         return dir.join("Screenshots");
@@ -509,12 +509,12 @@ pub fn default_screenshots_dir() -> PathBuf {
     home_folder(&FOLDERID_Pictures, "Pictures")
 }
 
-// "RustPlay 2026-11-15 14.03.22", from the local time.
+// "AirSling 2026-11-15 14.03.22", from the local time.
 pub fn timestamp_stem() -> String {
     // SAFETY: sin parámetros.
     let t = unsafe { windows::Win32::System::SystemInformation::GetLocalTime() };
     format!(
-        "RustPlay {:04}-{:02}-{:02} {:02}.{:02}.{:02}",
+        "AirSling {:04}-{:02}-{:02} {:02}.{:02}.{:02}",
         t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, t.wSecond
     )
 }
@@ -961,14 +961,14 @@ mod tests {
 
     #[test]
     fn unique_paths_add_a_counter() {
-        let dir = std::env::temp_dir().join(format!("rustplay-unique-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("airsling-unique-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let first = unique_path(&dir, "a", "mp4");
         assert_eq!(first, dir.join("a.mp4"));
         std::fs::write(&first, b"x").unwrap();
         assert_eq!(unique_path(&dir, "a", "mp4"), dir.join("a (2).mp4"));
         let _ = std::fs::remove_dir_all(&dir);
-        assert!(timestamp_stem().starts_with("RustPlay 20"));
+        assert!(timestamp_stem().starts_with("AirSling 20"));
     }
 
     fn nv12_texture(gpu: &GpuDevice, w: u32, h: u32, frame: u32) -> Option<ID3D11Texture2D> {
@@ -1031,7 +1031,7 @@ mod tests {
         }
         assert!(units.len() >= 20, "pocas unidades: {}", units.len());
 
-        let dir = std::env::temp_dir().join(format!("rustplay-rec-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("airsling-rec-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let events = Arc::new(Mutex::new(Vec::new()));
         let sink = Arc::clone(&events);
@@ -1072,7 +1072,7 @@ mod tests {
         assert!(bytes.windows(4).any(|w| w == b"avcC"));
         assert!(bytes.windows(4).any(|w| w == b"mp4a"), "falta la pista AAC");
         // Lets the video player test reuse this clip.
-        if let Some(keep) = std::env::var_os("RUSTPLAY_KEEP_MP4") {
+        if let Some(keep) = std::env::var_os("AIRSLING_KEEP_MP4") {
             let _ = std::fs::copy(saved[0], keep);
         }
         let _ = std::fs::remove_dir_all(&dir);
@@ -1087,7 +1087,7 @@ mod tests {
             eprintln!("sin GPU: se omite la prueba");
             return;
         };
-        let dir = std::env::temp_dir().join(format!("rustplay-rec-seg-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("airsling-rec-seg-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let events = Arc::new(Mutex::new(Vec::new()));
         let sink = Arc::clone(&events);

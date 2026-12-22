@@ -91,7 +91,7 @@ impl App {
         if word > 0.0 {
             let y = cy0 + 120.0 / 2.0 + 22.0 + 10.0 * (1.0 - word);
             self.gfx.push_layer(word, 0.0);
-            self.gfx.text("RustPlay", Font::Title, Rect::new(cx0 - 200.0, y, 400.0, 40.0), th.text, Align::Center);
+            self.gfx.text("AirSling", Font::Title, Rect::new(cx0 - 200.0, y, 400.0, 40.0), th.text, Align::Center);
             self.gfx.pop_layer();
         }
     }

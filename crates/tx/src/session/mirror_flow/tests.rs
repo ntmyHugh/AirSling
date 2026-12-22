@@ -1,8 +1,8 @@
 use std::collections::HashMap;
 use std::sync::Mutex as StdMutex;
 
-use rustplay_core::identity::Identity;
-use rustplay_core::rtsp::ServerCodec;
+use airsling_core::identity::Identity;
+use airsling_core::rtsp::ServerCodec;
 use bytes::BytesMut;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpListener;
@@ -49,7 +49,7 @@ async fn fake_receiver(log: Arc<StdMutex<Vec<Entry>>>, data_port: u16) -> Socket
                 log.lock()
                     .unwrap()
                     .push((request.method.clone(), request.uri.clone(), headers, request.body.to_vec()));
-                let mut response = rustplay_core::rtsp::Response::ok(request.protocol);
+                let mut response = airsling_core::rtsp::Response::ok(request.protocol);
                 response.headers.set("CSeq", request.cseq().unwrap_or("0"));
                 if request.method == "SETUP" {
                     setups += 1;
@@ -98,7 +98,7 @@ async fn mirroring_flow_follows_doubletake_request_order() {
     let data_port = data_listener.local_addr().unwrap().port();
     let log: Arc<StdMutex<Vec<Entry>>> = Arc::default();
     let addr = fake_receiver(Arc::clone(&log), data_port).await;
-    let dir = std::env::temp_dir().join(format!("rustplay-tx-test-{}", rand::random::<u32>()));
+    let dir = std::env::temp_dir().join(format!("airsling-tx-test-{}", rand::random::<u32>()));
     let mut info = fixtures::apple_tv();
     info.features |= 1 << 7 | 1 << 28;
     let mut session = Session {
@@ -134,7 +134,7 @@ async fn mirroring_flow_follows_doubletake_request_order() {
     let audio_stream = audio["streams"].as_array().unwrap()[0].as_dictionary().unwrap();
     assert_eq!(audio_stream["type"].as_unsigned_integer(), Some(96));
     assert_eq!(audio_stream["usingScreen"].as_boolean(), Some(true));
-    let latency = audio_latency_samples(std::env::var("RUSTPLAY_TX_AUDIO_LATENCY_MS").ok().as_deref());
+    let latency = audio_latency_samples(std::env::var("AIRSLING_TX_AUDIO_LATENCY_MS").ok().as_deref());
     assert_eq!(audio_stream["latencyMin"].as_unsigned_integer(), Some(0));
     assert_eq!(audio_stream["latencyMax"].as_unsigned_integer(), Some(u64::from(latency)));
     assert!(audio_stream.contains_key("streamConnections") && !audio.contains_key("sessionUUID"));
@@ -163,7 +163,7 @@ async fn legacy_fairplay_receiver_gets_ekey_in_the_session_setup_and_no_hap_keys
     let data_port = data_listener.local_addr().unwrap().port();
     let log: Arc<StdMutex<Vec<Entry>>> = Arc::default();
     let addr = fake_receiver(Arc::clone(&log), data_port).await;
-    let dir = std::env::temp_dir().join(format!("rustplay-tx-test-{}", rand::random::<u32>()));
+    let dir = std::env::temp_dir().join(format!("airsling-tx-test-{}", rand::random::<u32>()));
     let mut info = fixtures::legacy_receiver();
     info.features |= 1 << 7 | 1 << 28;
     let mut session = Session {

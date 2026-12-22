@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Builds RustPlay-Setup-<version>.exe with Inno Setup 6 (https://jrsoftware.org/isinfo.php).
+  Builds AirSling-Setup-<version>.exe with Inno Setup 6 (https://jrsoftware.org/isinfo.php).
 #>
 param([switch]$SkipBuild)
 $ErrorActionPreference = "Stop"
@@ -15,11 +15,11 @@ $iscc = @(
 if (-not $iscc) { throw "No se encontró Inno Setup 6. Instálalo desde https://jrsoftware.org/isinfo.php o con: winget install JRSoftware.InnoSetup" }
 
 if (-not $SkipBuild) {
-    Write-Host "Compilando RustPlay $version…"
-    cargo build --release -p rustplay -p rustplay-cli --manifest-path (Join-Path $root "Cargo.toml")
+    Write-Host "Compilando AirSling $version…"
+    cargo build --release -p airsling -p airsling-cli --manifest-path (Join-Path $root "Cargo.toml")
     if ($LASTEXITCODE -ne 0) { throw "La compilación falló." }
 }
 
-& $iscc "/DAppVersion=$version" (Join-Path $PSScriptRoot "inno\RustPlay.iss")
+& $iscc "/DAppVersion=$version" (Join-Path $PSScriptRoot "inno\AirSling.iss")
 if ($LASTEXITCODE -ne 0) { throw "Inno Setup falló." }
-Write-Host "Listo: $(Join-Path $root "target\installer\RustPlay-Setup-$version.exe")"
+Write-Host "Listo: $(Join-Path $root "target\installer\AirSling-Setup-$version.exe")"

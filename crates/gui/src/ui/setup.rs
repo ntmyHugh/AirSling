@@ -1,5 +1,5 @@
 // First-run setup assistant (system check), drawn as a full-size dialog over the window. It is shown
-// automatically the first time RustPlay runs and from Settings → «Comprobar el sistema».
+// automatically the first time AirSling runs and from Settings → «Comprobar el sistema».
 
 use std::sync::mpsc;
 
@@ -87,7 +87,7 @@ impl App {
         let (tx, rx) = mpsc::channel();
         let receiver_running = matches!(self.receiver, ReceiverState::On { .. } | ReceiverState::Starting);
         let hwnd = self.hwnd.0 as isize;
-        let spawned = std::thread::Builder::new().name(String::from("rustplay-syscheck")).spawn(move || {
+        let spawned = std::thread::Builder::new().name(String::from("airsling-syscheck")).spawn(move || {
             let mut fix_error = None;
             if fix == Some(Fix::AddFirewallRule) {
                 tracing::info!("el usuario pidió añadir la regla del Firewall de Windows");

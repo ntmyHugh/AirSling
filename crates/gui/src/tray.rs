@@ -82,7 +82,7 @@ pub fn add(hwnd: HWND) {
             }
         }
     }
-    copy_tip(&mut nid, "RustPlay");
+    copy_tip(&mut nid, "AirSling");
     unsafe {
         let _ = Shell_NotifyIconW(NIM_ADD, &nid);
     }
@@ -270,7 +270,7 @@ pub fn menu(hwnd: HWND, model: &TrayMenu) -> Option<u32> {
         let style = MENUINFO { cbSize: size_of::<MENUINFO>() as u32, fMask: MIM_STYLE, dwStyle: MNS_CHECKORBMP, ..Default::default() };
         let _ = SetMenuInfo(menu, &style);
 
-        item(menu, MF_GRAYED, 0, &format!("RustPlay  ·  {}", model.status), None);
+        item(menu, MF_GRAYED, 0, &format!("AirSling  ·  {}", model.status), None);
         let _ = AppendMenuW(menu, MF_SEPARATOR, 0, PCWSTR::null());
         item(menu, MF_ENABLED, CMD_OPEN as usize, t("tray.open"), icon(GLYPH_OPEN));
         let _ = SetMenuDefaultItem(menu, CMD_OPEN, 0);

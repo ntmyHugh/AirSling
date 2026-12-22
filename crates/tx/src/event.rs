@@ -3,10 +3,10 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 
-use rustplay_core::crypto::session::HapCodec;
-use rustplay_core::crypto::stream::event_keys;
-use rustplay_core::rtsp::{Response, ServerCodec};
-use rustplay_core::{Error, Result};
+use airsling_core::crypto::session::HapCodec;
+use airsling_core::crypto::stream::event_keys;
+use airsling_core::rtsp::{Response, ServerCodec};
+use airsling_core::{Error, Result};
 use bytes::BytesMut;
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 use tokio::net::TcpStream;
@@ -94,7 +94,7 @@ where
 
 #[cfg(test)]
 mod tests {
-    use rustplay_core::rtsp::{ClientCodec, Headers, Protocol, Request};
+    use airsling_core::rtsp::{ClientCodec, Headers, Protocol, Request};
     use tokio::net::TcpListener;
 
     use super::*;

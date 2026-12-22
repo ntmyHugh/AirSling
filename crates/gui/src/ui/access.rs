@@ -2,7 +2,7 @@
 
 use std::net::SocketAddr;
 
-use rustplay_rx::{AccessConfig, AccessPolicy, PinConfig};
+use airsling_rx::{AccessConfig, AccessPolicy, PinConfig};
 
 use super::widgets::Style;
 use super::{App, ComboKind, GAP, Id, ROW_H, glyph};
@@ -217,7 +217,7 @@ impl App {
             Some(state) => self.set_device_state(&id, state),
             None => {
                 self.settings.known_devices.remove(index);
-                if let Err(e) = rustplay_rx::forget_paired_device(&id) {
+                if let Err(e) = airsling_rx::forget_paired_device(&id) {
                     tracing::warn!("no se pudo olvidar el emparejamiento de {id}: {e}");
                 }
                 self.settings.save();
