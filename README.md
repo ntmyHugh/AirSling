@@ -247,6 +247,10 @@ airsling-cli send "Living room TV"    # mirror this PC to a device
 ## 🏗️ Building from source
 
 Requirements: Windows 10/11 x64, the stable **Rust** toolchain (`x86_64-pc-windows-msvc`) and the Visual Studio C++ build tools with the Windows SDK.
+The repository's `.cargo/config.toml` links the MSVC runtime statically, so release
+executables do not require the Visual C++ Redistributable. Windows' own Direct3D,
+Media Foundation and WASAPI components are still used (Windows N/KN editions need
+the Media Feature Pack).
 
 ```powershell
 git clone https://github.com/ntmyHugh/AirSling.git

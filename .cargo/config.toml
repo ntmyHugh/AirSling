@@ -1,0 +1,4 @@
+# Ship standalone Windows executables: link the Visual C++ runtime statically so a copied
+# AirSling.exe does not require the VC++ Redistributable to be installed on the target PC.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]
