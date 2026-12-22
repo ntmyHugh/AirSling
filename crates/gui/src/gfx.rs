@@ -31,7 +31,7 @@ use windows::Win32::Graphics::DirectWrite::{
     DWRITE_TEXT_ALIGNMENT, DWRITE_TEXT_ALIGNMENT_CENTER, DWRITE_TEXT_ALIGNMENT_LEADING,
     DWRITE_TEXT_ALIGNMENT_TRAILING, DWRITE_TEXT_METRICS, DWRITE_TRIMMING,
     DWRITE_TRIMMING_GRANULARITY_CHARACTER, DWRITE_WORD_WRAPPING_NO_WRAP, DWRITE_WORD_WRAPPING_WRAP,
-    DWriteCreateFactory, IDWriteFactory, IDWriteTextFormat,
+    DWriteCreateFactory, IDWriteFactory, IDWriteFontCollection, IDWriteTextFormat,
 };
 use windows::Win32::Graphics::Dxgi::Common::{
     DXGI_ALPHA_MODE_PREMULTIPLIED, DXGI_FORMAT_B8G8R8A8_UNORM, DXGI_FORMAT_UNKNOWN, DXGI_SAMPLE_DESC,
@@ -46,7 +46,7 @@ use windows::Win32::Graphics::Imaging::{
     WICBitmapDitherTypeNone, WICBitmapPaletteTypeMedianCut, WICDecodeMetadataCacheOnLoad,
 };
 use windows::Win32::System::Com::{CLSCTX_INPROC_SERVER, CoCreateInstance};
-use windows::core::{Interface, PCWSTR, Result, w};
+use windows::core::{BOOL, Interface, PCWSTR, Result, w};
 use windows_numerics::{Matrix3x2, Vector2};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -167,12 +167,12 @@ impl Font {
         Font::Quote,
     ];
 
-    fn spec(self) -> (PCWSTR, f32, DWRITE_FONT_WEIGHT) {
-        let text = w!("Segoe UI Variable Text");
-        let display = w!("Segoe UI Variable Display");
-        let icons = w!("Segoe Fluent Icons");
+    fn spec(self, families: &Families) -> (PCWSTR, f32, DWRITE_FONT_WEIGHT) {
+        let text = families.text;
+        let display = families.display;
+        let icons = families.icons;
         match self {
-            Font::Caption => (w!("Segoe UI Variable Small"), 12.0, DWRITE_FONT_WEIGHT_NORMAL),
+            Font::Caption => (families.caption, 12.0, DWRITE_FONT_WEIGHT_NORMAL),
             Font::Body => (text, 14.0, DWRITE_FONT_WEIGHT_NORMAL),
             Font::BodyStrong => (text, 14.0, DWRITE_FONT_WEIGHT_SEMI_BOLD),
             Font::BodyLarge => (display, 18.0, DWRITE_FONT_WEIGHT_NORMAL),
@@ -185,8 +185,78 @@ impl Font {
             Font::IconLarge => (icons, 24.0, DWRITE_FONT_WEIGHT_NORMAL),
             Font::IconHuge => (icons, 48.0, DWRITE_FONT_WEIGHT_NORMAL),
             Font::IconCaption => (icons, 10.0, DWRITE_FONT_WEIGHT_NORMAL),
-            Font::Quote => (w!("Segoe UI Variable Text"), 15.0, DWRITE_FONT_WEIGHT_NORMAL),
-            Font::Mono => (w!("Cascadia Mono"), 12.0, DWRITE_FONT_WEIGHT_NORMAL),
+            Font::Quote => (text, 15.0, DWRITE_FONT_WEIGHT_NORMAL),
+            Font::Mono => (families.mono, 12.0, DWRITE_FONT_WEIGHT_NORMAL),
+        }
+    }
+}
+
+// Windows 11 ships the Segoe UI Variable family and Segoe Fluent Icons. Windows 10 has neither:
+// use Segoe UI and Segoe MDL2 Assets instead (every icon code point used by AirSling exists in
+// MDL2; without this fallback Windows 10 renders them as missing-glyph boxes).
+#[derive(Clone, Copy)]
+struct Families {
+    caption: PCWSTR,
+    text: PCWSTR,
+    display: PCWSTR,
+    icons: PCWSTR,
+    mono: PCWSTR,
+}
+
+fn font_available(dwrite: &IDWriteFactory, family: PCWSTR) -> bool {
+    unsafe {
+        let mut collection: Option<IDWriteFontCollection> = None;
+        if dwrite.GetSystemFontCollection(&mut collection, false).is_err() {
+            return false;
+        }
+        let Some(collection) = collection else { return false };
+        let mut index = 0u32;
+        let mut exists = BOOL(0);
+        collection.FindFamilyName(family, &mut index, &mut exists).is_ok() && exists.as_bool()
+    }
+}
+
+pub(crate) fn icon_font_family(dwrite: &IDWriteFactory) -> PCWSTR {
+    let fluent = w!("Segoe Fluent Icons");
+    if font_available(dwrite, fluent) {
+        fluent
+    } else {
+        w!("Segoe MDL2 Assets")
+    }
+}
+
+pub(crate) fn icon_font_face() -> PCWSTR {
+    match unsafe { DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED) } {
+        Ok(dwrite) => icon_font_family(&dwrite),
+        Err(_) => w!("Segoe MDL2 Assets"),
+    }
+}
+
+impl Families {
+    fn detect(dwrite: &IDWriteFactory) -> Self {
+        let fallback = w!("Segoe UI");
+        Self {
+            caption: if font_available(dwrite, w!("Segoe UI Variable Small")) {
+                w!("Segoe UI Variable Small")
+            } else {
+                fallback
+            },
+            text: if font_available(dwrite, w!("Segoe UI Variable Text")) {
+                w!("Segoe UI Variable Text")
+            } else {
+                fallback
+            },
+            display: if font_available(dwrite, w!("Segoe UI Variable Display")) {
+                w!("Segoe UI Variable Display")
+            } else {
+                fallback
+            },
+            icons: icon_font_family(dwrite),
+            mono: if font_available(dwrite, w!("Cascadia Mono")) {
+                w!("Cascadia Mono")
+            } else {
+                w!("Consolas")
+            },
         }
     }
 }
@@ -706,8 +776,9 @@ impl Gfx {
 fn create_formats(dwrite: &IDWriteFactory) -> Result<Formats> {
     let mut single = HashMap::new();
     let mut wrapped = HashMap::new();
+    let families = Families::detect(dwrite);
     for font in Font::ALL {
-        let (family, size, weight) = font.spec();
+        let (family, size, weight) = font.spec(&families);
         unsafe {
             let make = || {
                 dwrite.CreateTextFormat(

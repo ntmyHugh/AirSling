@@ -285,7 +285,7 @@ fn paint(hwnd: HWND, st: &mut State) {
             title: make_font(16.0 * scale, FW_SEMIBOLD.0 as i32, w!("Segoe UI Variable Text")),
             body: make_font(13.0 * scale, FW_NORMAL.0 as i32, w!("Segoe UI Variable Text")),
             code: make_font(44.0 * scale, FW_SEMIBOLD.0 as i32, w!("Segoe UI Variable Display")),
-            icon: make_font(14.0 * scale, FW_NORMAL.0 as i32, w!("Segoe Fluent Icons")),
+            icon: make_font(14.0 * scale, FW_NORMAL.0 as i32, crate::gfx::icon_font_face()),
         });
         let p = &st.spec.palette;
         let mut client = RECT::default();

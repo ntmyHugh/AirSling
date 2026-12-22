@@ -264,6 +264,8 @@ The repository's `.cargo/config.toml` links the MSVC runtime statically, so rele
 executables do not require the Visual C++ Redistributable. Windows' own Direct3D,
 Media Foundation and WASAPI components are still used (Windows N/KN editions need
 the Media Feature Pack).
+On Windows 10 the UI falls back to the built-in **Segoe UI** and **Segoe MDL2 Assets**
+fonts; Windows 11 uses Segoe UI Variable and Segoe Fluent Icons. No font download is needed.
 
 ```powershell
 git clone https://github.com/ntmyHugh/AirSling.git

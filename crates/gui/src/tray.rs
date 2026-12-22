@@ -143,7 +143,7 @@ pub fn allow_dark_menus() {
     set_menu_mode(1);
 }
 
-// Renders a Segoe Fluent Icons glyph into a premultiplied 32-bit DIB for a menu item.
+// Renders a Segoe Fluent Icons / MDL2 Assets glyph into a premultiplied 32-bit DIB for a menu item.
 struct Glyphs {
     d2d: ID2D1Factory,
     dwrite: IDWriteFactory,
@@ -181,7 +181,7 @@ impl Glyphs {
             let format = self
                 .dwrite
                 .CreateTextFormat(
-                    w!("Segoe Fluent Icons"),
+                    crate::gfx::icon_font_family(&self.dwrite),
                     None,
                     DWRITE_FONT_WEIGHT_NORMAL,
                     DWRITE_FONT_STYLE_NORMAL,
