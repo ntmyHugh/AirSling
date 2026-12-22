@@ -3,6 +3,7 @@ mod favorites;
 mod history_page;
 mod access;
 mod keyboard;
+mod manual;
 mod splash;
 mod logs;
 mod now_playing;
@@ -93,6 +94,7 @@ mod glyph {
     pub const STAR: char = '\u{E734}';
     pub const STAR_FILL: char = '\u{E735}';
     pub const EDIT: char = '\u{E70F}';
+    pub const ADD: char = '\u{E710}';
     pub const HISTORY: char = '\u{E81C}';
     pub const SCREENSHOT: char = '\u{E722}';
 }
@@ -157,6 +159,11 @@ enum Id {
     NavIndicator,
     PageFade,
     Refresh,
+    ManualOpen,
+    ManualNameBox,
+    ManualAddressBox,
+    ManualAdd,
+    ManualCancel,
     Device(usize),
     DeviceCard(usize),
     DeviceFav(usize),
@@ -263,7 +270,7 @@ enum Id {
 
 impl Id {
     fn text_input(self) -> bool {
-        matches!(self, Id::NameBox | Id::PinBox | Id::AliasBox)
+        matches!(self, Id::NameBox | Id::PinBox | Id::AliasBox | Id::ManualNameBox | Id::ManualAddressBox)
     }
 }
 
@@ -478,6 +485,7 @@ pub struct App {
     welcome_prev: Option<(usize, Instant, f32)>,
     audio_ui: now_playing::AudioUi,
     alias_edit: Option<favorites::AliasEdit>,
+    manual_edit: Option<manual::ManualEdit>,
     hist: history_page::HistoryUi,
 }
 
@@ -640,6 +648,7 @@ impl App {
             welcome_prev: None,
             audio_ui: now_playing::AudioUi::default(),
             alias_edit: None,
+            manual_edit: None,
             hist: history_page::HistoryUi::new(if preview { crate::history::Store::in_memory() } else { crate::history::Store::open() }),
         };
         app.audio_devices_refresh();
@@ -905,6 +914,7 @@ impl App {
                     .into_iter()
                     .filter(|d| own.is_empty() || hex_id(&device_key(d)) != own)
                     .map(|device| {
+                        let manual = device.host.is_empty();
                         let model = device.txt.get("model").cloned().unwrap_or_default();
                         let address = device
                             .addrs
@@ -913,11 +923,12 @@ impl App {
                             .or(device.addrs.first())
                             .map(ToString::to_string)
                             .unwrap_or_default();
+                        let address = if manual && !address.is_empty() { format!("{address}:{}", device.port) } else { address };
                         DeviceEntry {
                             key: device_key(&device),
                             name: device.display_name().to_owned(),
                             speaker: model.starts_with("AudioAccessory") || model.contains("HomePod"),
-                            model: friendly_model(&model),
+                            model: if manual { t("send.manual.model").to_owned() } else { friendly_model(&model) },
                             address,
                             device,
                         }
@@ -1423,6 +1434,9 @@ impl App {
         if self.favorites_click(id) || self.history_click(id) {
             return;
         }
+        if self.manual_click(id) {
+            return;
+        }
         match id {
             Id::Nav(page) => {
                 if self.page != page {
@@ -1828,6 +1842,13 @@ impl App {
         if self.pressed == Some(Id::RecvDelay) {
             self.drag_delay(x);
         }
+        if self.manual_edit.is_some() {
+            self.focus = self.hover.filter(|id| matches!(id, Id::ManualNameBox | Id::ManualAddressBox));
+            if self.focus.is_some() {
+                self.caret_epoch = Instant::now();
+            }
+            return;
+        }
         if self.pin.is_none() {
             let was_editing = self.focus == Some(Id::NameBox);
             self.focus = self.hover.filter(|id| *id == Id::NameBox && self.receiver_editable());
@@ -1865,10 +1886,10 @@ impl App {
     }
 
     pub fn wheel(&mut self, delta: f32) {
-        if self.confirm.is_none() && self.pin.is_none() && self.setup_wheel(delta) {
+        if self.confirm.is_none() && self.pin.is_none() && self.manual_edit.is_none() && self.setup_wheel(delta) {
             return;
         }
-        if self.pin.is_some() || self.confirm.is_some() || self.welcome_open() {
+        if self.pin.is_some() || self.confirm.is_some() || self.manual_edit.is_some() || self.welcome_open() {
             return;
         }
         if self.combo == Some(ComboKind::Window) {
@@ -1904,6 +1925,10 @@ impl App {
             }
             return;
         }
+        if self.manual_edit.is_some() {
+            self.manual_char(c);
+            return;
+        }
         if self.focus == Some(Id::AliasBox) {
             self.alias_char(c);
         } else if self.focus == Some(Id::NameBox) {
@@ -1930,6 +1955,8 @@ impl App {
                     dialog.digits.push(c);
                 }
             }
+        } else if self.manual_edit.is_some() {
+            self.manual_paste(text);
         } else if self.focus == Some(Id::AliasBox) {
             self.alias_paste(text);
         } else if self.focus == Some(Id::NameBox) {
@@ -1942,6 +1969,11 @@ impl App {
     }
 
     pub fn focus_lost(&mut self) {
+        if self.manual_edit.is_some() {
+            self.focus = None;
+            self.pressed = None;
+            return;
+        }
         if self.focus == Some(Id::NameBox) {
             self.commit_name();
         }
@@ -1986,6 +2018,9 @@ impl App {
         self.maybe_open_onboarding();
         if self.welcome.is_some() {
             self.draw_welcome(w, h);
+        }
+        if self.manual_edit.is_some() {
+            self.draw_manual(w, h);
         }
         if self.pin.is_some() {
             self.draw_pin(w, h);

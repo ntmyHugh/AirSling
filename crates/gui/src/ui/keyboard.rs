@@ -103,7 +103,7 @@ impl App {
 
     // Order of the controls drawn in the last frame; inside a dialog only its own controls.
     fn tab_order(&self) -> Vec<(Rect, Id)> {
-        let modal = self.confirm.is_some() || self.pin.is_some() || self.setup_open() || self.welcome_open();
+        let modal = self.confirm.is_some() || self.pin.is_some() || self.manual_edit.is_some() || self.setup_open() || self.welcome_open();
         let start = if modal { self.regions.iter().rposition(|(_, id)| *id == Id::Modal).map_or(0, |i| i + 1) } else { 0 };
         let modal_ids: Vec<Id> = self.regions[start..].iter().map(|(_, id)| *id).collect();
         let mut order: Vec<(Rect, Id)> = Vec::new();
@@ -143,7 +143,7 @@ impl App {
             self.setup_reveal(rect);
             return;
         }
-        if self.confirm.is_some() || self.pin.is_some() || rect.x < super::NAV_W {
+        if self.confirm.is_some() || self.pin.is_some() || self.manual_edit.is_some() || rect.x < super::NAV_W {
             return;
         }
         let (_, h) = self.gfx.size_dip();
@@ -160,6 +160,19 @@ impl App {
     pub fn key_down(&mut self, vk: u32, shift: bool) -> bool {
         if self.skip_splash() {
             return true;
+        }
+        if matches!(self.focus, Some(Id::ManualNameBox | Id::ManualAddressBox)) {
+            if vk == VK_ESCAPE {
+                self.cancel_manual();
+                return true;
+            }
+            if vk == VK_TAB {
+                self.move_focus(shift);
+                self.focus = self.kb_focus.filter(|id| matches!(id, Id::ManualNameBox | Id::ManualAddressBox));
+                self.caret_epoch = std::time::Instant::now();
+                return true;
+            }
+            return false;
         }
         // Typing in a text box: only Tab leaves it; everything else is text.
         if matches!(self.focus, Some(Id::NameBox | Id::AliasBox)) {
@@ -185,6 +198,10 @@ impl App {
             }
             VK_ESCAPE if self.confirm.is_some() => {
                 self.confirm_answer(false);
+                true
+            }
+            VK_ESCAPE if self.manual_edit.is_some() => {
+                self.cancel_manual();
                 true
             }
             VK_ESCAPE if self.welcome_open() && self.confirm.is_none() => {

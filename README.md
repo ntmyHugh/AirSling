@@ -168,16 +168,17 @@ It checks your **network profile**, **Windows Firewall**, **discovery (Bonjour)*
 | 🔇 No sound | Check your default output device in Windows and the mute (**M**) key. |
 
 If the TV does not appear under **Send** even though it is reachable on the network (mDNS can be
-filtered on some VLANs or Windows versions), add it manually in `manual_devices.txt` inside the
-AirSling data folder (`%APPDATA%\AirSling` for an installed build, or `data` next to `AirSling.exe`
-in portable mode):
+filtered on some VLANs or Windows versions), use **Add by IP** next to the refresh button, or edit
+`manual_devices.txt` inside the AirSling data folder (`%APPDATA%\AirSling` for an installed build,
+or `data` next to `AirSling.exe` in portable mode):
 
 ```text
 delta = 10.10.100.201:47000
 ```
 
-Use the AirPlay port shown by the TV's mDNS record (7000 if omitted). Restart or refresh discovery
-and the device will appear in the Send list without mDNS. Lines starting with `#` are comments.
+Use the AirPlay port shown by the TV's mDNS record (7000 if omitted). The **Add by IP** dialog asks
+for a name and `IP[:port]`; saving it refreshes the Send list without mDNS. Lines starting with `#`
+in the file are comments.
 
 ---
 

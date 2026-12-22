@@ -16,6 +16,7 @@ pub mod video_thread;
 
 use std::collections::HashMap;
 use std::net::{IpAddr, SocketAddr};
+use std::path::PathBuf;
 use std::time::Duration;
 
 use tokio::time::Instant;
@@ -77,11 +78,44 @@ async fn collect(service: &'static str, timeout: Duration) -> Result<Vec<Discove
 // device per line in <data dir>/manual_devices.txt: `Name = 192.168.1.50:7000` (the port defaults
 // to 7000 when omitted). Blank lines and lines starting with `#` are ignored.
 fn manual_devices() -> Vec<DiscoveredDevice> {
-    let Ok(dir) = airsling_core::identity::data_dir() else { return Vec::new() };
-    match std::fs::read_to_string(dir.join("manual_devices.txt")) {
+    let Ok(path) = manual_devices_file() else { return Vec::new() };
+    match std::fs::read_to_string(path) {
         Ok(text) => parse_manual_devices(&text),
         Err(_) => Vec::new(),
     }
+}
+
+const MANUAL_DEVICES_FILE: &str = "manual_devices.txt";
+
+pub fn manual_devices_file() -> Result<PathBuf> {
+    Ok(airsling_core::identity::data_dir()?.join(MANUAL_DEVICES_FILE))
+}
+
+fn parse_manual_device(name: &str, endpoint: &str) -> Option<DiscoveredDevice> {
+    let name = name.trim();
+    let endpoint = endpoint.trim();
+    if name.is_empty()
+        || name.chars().any(|c| c.is_control() || c == '=')
+        || endpoint.is_empty()
+        || endpoint.chars().any(|c| c.is_control() || c.is_whitespace())
+    {
+        return None;
+    }
+    let (addrs, port) = match endpoint.parse::<SocketAddr>() {
+        Ok(addr) => (vec![addr.ip()], addr.port()),
+        Err(_) => (vec![endpoint.parse::<IpAddr>().ok()?], 7000),
+    };
+    if port == 0 {
+        return None;
+    }
+    Some(DiscoveredDevice {
+        instance: name.to_string(),
+        service_type: airsling_core::AIRPLAY_SERVICE.to_string(),
+        host: String::new(),
+        addrs,
+        port,
+        txt: HashMap::new(),
+    })
 }
 
 fn parse_manual_devices(text: &str) -> Vec<DiscoveredDevice> {
@@ -92,25 +126,52 @@ fn parse_manual_devices(text: &str) -> Vec<DiscoveredDevice> {
                 return None;
             }
             let (name, endpoint) = line.split_once('=')?;
-            let name = name.trim();
-            let endpoint = endpoint.trim();
-            if name.is_empty() || endpoint.is_empty() {
-                return None;
-            }
-            let (addrs, port) = match endpoint.parse::<SocketAddr>() {
-                Ok(addr) => (vec![addr.ip()], addr.port()),
-                Err(_) => (vec![endpoint.parse::<IpAddr>().ok()?], 7000),
-            };
-            Some(DiscoveredDevice {
-                instance: name.to_string(),
-                service_type: airsling_core::AIRPLAY_SERVICE.to_string(),
-                host: String::new(),
-                addrs,
-                port,
-                txt: HashMap::new(),
-            })
+            parse_manual_device(name, endpoint)
         })
         .collect()
+}
+
+// Adds or replaces a device in manual_devices.txt so the GUI and the next discover() see it.
+pub fn add_manual_device(name: &str, endpoint: &str) -> Result<DiscoveredDevice> {
+    let name = name.trim();
+    let endpoint = endpoint.trim();
+    let device = parse_manual_device(name, endpoint)
+        .ok_or_else(|| airsling_core::Error::protocol("nombre o dirección manual no válidos"))?;
+    let path = manual_devices_file()?;
+    let current = std::fs::read_to_string(&path).unwrap_or_default();
+    let updated = upsert_manual_device_text(&current, name, endpoint);
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
+    std::fs::write(path, updated)?;
+    Ok(device)
+}
+
+fn upsert_manual_device_text(current: &str, name: &str, endpoint: &str) -> String {
+    let mut lines = Vec::new();
+    let mut replaced = false;
+    for line in current.lines() {
+        let trimmed = line.trim();
+        if trimmed.is_empty() || trimmed.starts_with('#') {
+            lines.push(line.to_owned());
+            continue;
+        }
+        if trimmed
+            .split_once('=')
+            .is_some_and(|(existing, _)| existing.trim().eq_ignore_ascii_case(name))
+        {
+            if !replaced {
+                lines.push(format!("{name} = {endpoint}"));
+                replaced = true;
+            }
+            continue;
+        }
+        lines.push(line.to_owned());
+    }
+    if !replaced {
+        lines.push(format!("{name} = {endpoint}"));
+    }
+    lines.join("\n") + "\n"
 }
 
 fn normalized_id(device: &DiscoveredDevice) -> String {
@@ -191,5 +252,25 @@ mod tests {
         assert_eq!(devices[0].port, 47_000);
         assert_eq!(devices[1].display_name(), "old-tv");
         assert_eq!(devices[1].port, 7000);
+    }
+
+    #[test]
+    fn invalid_manual_device_is_rejected() {
+        assert!(parse_manual_device("", "10.0.0.2:7000").is_none());
+        assert!(parse_manual_device("bad=name", "10.0.0.2:7000").is_none());
+        assert!(parse_manual_device("tv", "not an ip").is_none());
+        assert!(parse_manual_device("tv", "10.0.0.2:0").is_none());
+        assert!(parse_manual_device("tv", "10.0.0.2:47000").is_some());
+    }
+
+    #[test]
+    fn upsert_manual_device_replaces_same_name_and_keeps_comments() {
+        let before = "# TVs\ndelta = 10.10.100.201:47000\nother = 10.0.0.9:7000\n";
+        let after = upsert_manual_device_text(before, "DELTA", "10.10.100.202:47000");
+        assert!(after.contains("# TVs"));
+        assert!(after.contains("DELTA = 10.10.100.202:47000"));
+        assert!(!after.contains("10.10.100.201"));
+        assert!(after.contains("other = 10.0.0.9:7000"));
+        assert_eq!(after.matches("DELTA =").count(), 1);
     }
 }

@@ -335,9 +335,13 @@ impl App {
 
         self.section(x, y + 6.0, w, t("send.devices.title"));
         let refresh_w = self.button_width(t("send.devices.refresh"), Some(glyph::REFRESH));
-        self.button(Id::Refresh, Rect::new(x + w - refresh_w, y, refresh_w, 32.0), t("send.devices.refresh"), Some(glyph::REFRESH), Style::Subtle, !self.discovering);
+        let refresh_x = x + w - refresh_w;
+        self.button(Id::Refresh, Rect::new(refresh_x, y, refresh_w, 32.0), t("send.devices.refresh"), Some(glyph::REFRESH), Style::Subtle, !self.discovering);
+        let add_w = self.button_width(t("send.devices.manual"), Some(glyph::ADD));
+        let add_x = refresh_x - add_w - 8.0;
+        self.button(Id::ManualOpen, Rect::new(add_x, y, add_w, 32.0), t("send.devices.manual"), Some(glyph::ADD), Style::Subtle, idle);
         if self.discovering {
-            self.spinner(x + w - refresh_w - 18.0, y + 16.0, 8.0, th.accent);
+            self.spinner(add_x - 18.0, y + 16.0, 8.0, th.accent);
         }
         y += 42.0;
 
