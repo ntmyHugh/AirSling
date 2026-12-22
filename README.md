@@ -167,6 +167,18 @@ It checks your **network profile**, **Windows Firewall**, **discovery (Bonjour)*
 | 🐢 Video is choppy | Lower the resolution or FPS in **Receive → Reception quality**, or use 5 GHz Wi-Fi / Ethernet. |
 | 🔇 No sound | Check your default output device in Windows and the mute (**M**) key. |
 
+If the TV does not appear under **Send** even though it is reachable on the network (mDNS can be
+filtered on some VLANs or Windows versions), add it manually in `manual_devices.txt` inside the
+AirSling data folder (`%APPDATA%\AirSling` for an installed build, or `data` next to `AirSling.exe`
+in portable mode):
+
+```text
+delta = 10.10.100.201:47000
+```
+
+Use the AirPlay port shown by the TV's mDNS record (7000 if omitted). Restart or refresh discovery
+and the device will appear in the Send list without mDNS. Lines starting with `#` are comments.
+
 ---
 
 ## ❓ FAQ
