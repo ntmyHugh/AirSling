@@ -26,7 +26,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 };
 
 use crate::backend::{Backend, CaptureAction, Command, Event, device_key};
-use crate::gfx::{Color, Gfx, Rect};
+use crate::gfx::{Color, Font, Gfx, Rect};
 use crate::i18n::{t, tf};
 use crate::logbuf::LogEntry;
 use crate::settings::{LATENCY_MS, RECV_SIZES, RESOLUTION_CAPS, Settings};
@@ -168,6 +168,8 @@ enum Id {
     DeviceCard(usize),
     DeviceFav(usize),
     DeviceEdit(usize),
+    DeviceManualEdit(usize),
+    DeviceRemove(usize),
     // Star and pencil of a favourite that is not on the network now (index into the saved favourites).
     FavOffline(usize),
     FavOfflineEdit(usize),
@@ -308,6 +310,7 @@ struct DeviceEntry {
     model: String,
     address: String,
     speaker: bool,
+    manual: bool,
 }
 
 impl DeviceEntry {
@@ -466,6 +469,9 @@ pub struct App {
     focus: Option<Id>,
     regions: Vec<(Rect, Id)>,
     clip: Option<Rect>,
+    // Caret position (in chars) and last drawn rect/text of every text box.
+    text_carets: HashMap<Id, usize>,
+    text_boxes: HashMap<Id, (Rect, String)>,
     anims: HashMap<(Id, u8), f32>,
     animating: bool,
     last_frame: Instant,
@@ -631,6 +637,8 @@ impl App {
             focus: None,
             regions: Vec::new(),
             clip: None,
+            text_carets: HashMap::new(),
+            text_boxes: HashMap::new(),
             anims: HashMap::new(),
             animating: false,
             last_frame: now,
@@ -923,13 +931,22 @@ impl App {
                             .or(device.addrs.first())
                             .map(ToString::to_string)
                             .unwrap_or_default();
-                        let address = if manual && !address.is_empty() { format!("{address}:{}", device.port) } else { address };
+                        let address = if manual {
+                            match device.addrs.iter().find(|a| a.is_ipv4()).or(device.addrs.first()) {
+                                Some(ip) if ip.is_ipv6() => format!("[{ip}]:{}", device.port),
+                                Some(ip) => format!("{ip}:{}", device.port),
+                                None => String::new(),
+                            }
+                        } else {
+                            address
+                        };
                         DeviceEntry {
                             key: device_key(&device),
                             name: device.display_name().to_owned(),
                             speaker: model.starts_with("AudioAccessory") || model.contains("HomePod"),
-                            model: if manual { t("send.manual.model").to_owned() } else { friendly_model(&model) },
+                            model: if manual { String::new() } else { friendly_model(&model) },
                             address,
+                            manual,
                             device,
                         }
                     })
@@ -1844,7 +1861,8 @@ impl App {
         }
         if self.manual_edit.is_some() {
             self.focus = self.hover.filter(|id| matches!(id, Id::ManualNameBox | Id::ManualAddressBox));
-            if self.focus.is_some() {
+            if let Some(id) = self.focus {
+                self.place_text_caret(id, x);
                 self.caret_epoch = Instant::now();
             }
             return;
@@ -1864,7 +1882,8 @@ impl App {
                 }
             }
         }
-        if self.focus.is_some() {
+        if let Some(id) = self.focus {
+            self.place_text_caret(id, x);
             self.caret_epoch = Instant::now();
         }
     }
@@ -1932,15 +1951,21 @@ impl App {
         if self.focus == Some(Id::AliasBox) {
             self.alias_char(c);
         } else if self.focus == Some(Id::NameBox) {
-            let name = &mut self.settings.receiver_name;
+            let mut name = self.settings.receiver_name.clone();
+            let mut caret = self.text_caret(Id::NameBox, &name);
             match c {
                 '\u{8}' => {
-                    name.pop();
+                    backspace(&mut name, &mut caret);
                 }
-                '\r' | '\u{1b}' | '\t' => self.commit_name(),
-                c if !c.is_control() && name.chars().count() < 48 => name.push(c),
+                '\r' | '\u{1b}' | '\t' => {
+                    self.commit_name();
+                    return;
+                }
+                c if !c.is_control() => insert_char(&mut name, &mut caret, c, 48),
                 _ => {}
             }
+            self.settings.receiver_name = name;
+            self.text_carets.insert(Id::NameBox, caret);
         } else if c == '\u{1b}' {
             self.combo = None;
             self.info = None;
@@ -1960,11 +1985,11 @@ impl App {
         } else if self.focus == Some(Id::AliasBox) {
             self.alias_paste(text);
         } else if self.focus == Some(Id::NameBox) {
-            for c in text.chars().filter(|c| !c.is_control()) {
-                if self.settings.receiver_name.chars().count() < 48 {
-                    self.settings.receiver_name.push(c);
-                }
-            }
+            let mut name = self.settings.receiver_name.clone();
+            let mut caret = self.text_caret(Id::NameBox, &name);
+            insert_str(&mut name, &mut caret, text, 48);
+            self.settings.receiver_name = name;
+            self.text_carets.insert(Id::NameBox, caret);
         }
     }
 
@@ -1993,6 +2018,7 @@ impl App {
         self.ambient = false;
         self.regions.clear();
         self.focusables.clear();
+        self.text_boxes.clear();
         let background = if self.mica && !self.theme.high_contrast { Color::TRANSPARENT } else { self.theme.solid_background };
         self.gfx.begin(background);
         let (w, h) = self.gfx.size_dip();
@@ -2036,6 +2062,102 @@ impl App {
             self.hover = self.hit(mx, my);
         }
     }
+
+    fn text_value(&self, id: Id) -> Option<String> {
+        match id {
+            Id::NameBox => Some(self.settings.receiver_name.clone()),
+            Id::AliasBox => self.alias_edit.as_ref().map(|e| e.text.clone()),
+            Id::ManualNameBox => self.manual_edit.as_ref().map(|e| e.name.clone()),
+            Id::ManualAddressBox => self.manual_edit.as_ref().map(|e| e.address.clone()),
+            _ => None,
+        }
+    }
+
+    fn set_text_value(&mut self, id: Id, text: String) {
+        match id {
+            Id::NameBox => self.settings.receiver_name = text,
+            Id::AliasBox => {
+                if let Some(edit) = self.alias_edit.as_mut() {
+                    edit.text = text;
+                }
+            }
+            Id::ManualNameBox => {
+                if let Some(edit) = self.manual_edit.as_mut() {
+                    edit.name = text;
+                    edit.error = None;
+                }
+            }
+            Id::ManualAddressBox => {
+                if let Some(edit) = self.manual_edit.as_mut() {
+                    edit.address = text;
+                    edit.error = None;
+                }
+            }
+            _ => {}
+        }
+    }
+
+    fn text_caret(&self, id: Id, text: &str) -> usize {
+        let len = text.chars().count();
+        self.text_carets.get(&id).copied().unwrap_or(len).min(len)
+    }
+
+    fn place_text_caret(&mut self, id: Id, x: f32) {
+        let Some((rect, text)) = self.text_boxes.get(&id).cloned() else { return };
+        let inner_x = rect.x + 11.0;
+        let boundaries = text.char_indices().map(|(byte, _)| byte).chain(std::iter::once(text.len()));
+        let mut best = 0usize;
+        let mut best_dist = f32::MAX;
+        for (char_index, byte_index) in boundaries.enumerate() {
+            let width = self.gfx.measure(&text[..byte_index], Font::Body, 10_000.0, false).0;
+            let dist = (x - (inner_x + width)).abs();
+            if dist < best_dist {
+                best_dist = dist;
+                best = char_index;
+            }
+        }
+        let len = text.chars().count();
+        self.text_carets.insert(id, best.min(len));
+        self.caret_epoch = Instant::now();
+    }
+}
+
+pub(super) fn char_to_byte(s: &str, index: usize) -> usize {
+    s.char_indices().nth(index).map_or(s.len(), |(byte, _)| byte)
+}
+
+pub(super) fn insert_char(s: &mut String, caret: &mut usize, c: char, max_chars: usize) {
+    if s.chars().count() >= max_chars {
+        return;
+    }
+    let byte = char_to_byte(s, *caret);
+    s.insert(byte, c);
+    *caret += 1;
+}
+
+pub(super) fn insert_str(s: &mut String, caret: &mut usize, text: &str, max_chars: usize) {
+    for c in text.chars().filter(|c| !c.is_control()) {
+        insert_char(s, caret, c, max_chars);
+    }
+}
+
+pub(super) fn backspace(s: &mut String, caret: &mut usize) {
+    if *caret == 0 {
+        return;
+    }
+    let start = char_to_byte(s, *caret - 1);
+    let end = char_to_byte(s, *caret);
+    s.replace_range(start..end, "");
+    *caret -= 1;
+}
+
+pub(super) fn delete_forward(s: &mut String, caret: &mut usize) {
+    if *caret >= s.chars().count() {
+        return;
+    }
+    let start = char_to_byte(s, *caret);
+    let end = char_to_byte(s, *caret + 1);
+    s.replace_range(start..end, "");
 }
 
 // False when the user turned off "Animation effects" in Windows.
@@ -2056,7 +2178,7 @@ fn animations_enabled() -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::find_window;
+    use super::{backspace, char_to_byte, delete_forward, find_window, insert_char, insert_str};
 
     #[test]
     fn remembered_window_matches_title_and_process_first() {
@@ -2071,5 +2193,43 @@ mod tests {
         assert_eq!(find_window(&open, "Pestaña nueva", "player.exe"), Some(0));
         assert_eq!(find_window(&open, "Nada", "nada.exe"), None);
         assert_eq!(find_window(&open, "", ""), None);
+    }
+
+    #[test]
+    fn caret_editing_inserts_and_deletes_at_the_cursor() {
+        let mut text = String::from("abc");
+        let mut caret = 1;
+        insert_char(&mut text, &mut caret, 'X', 80);
+        assert_eq!(text, "aXbc");
+        assert_eq!(caret, 2);
+        backspace(&mut text, &mut caret);
+        assert_eq!(text, "abc");
+        assert_eq!(caret, 1);
+        delete_forward(&mut text, &mut caret);
+        assert_eq!(text, "ac");
+        assert_eq!(caret, 1);
+        insert_str(&mut text, &mut caret, "XY", 80);
+        assert_eq!(text, "aXYc");
+        assert_eq!(caret, 3);
+        let mut address = String::from("10.10.100.101:7000");
+        let mut at = 10;
+        delete_forward(&mut address, &mut at);
+        insert_char(&mut address, &mut at, '2', 80);
+        assert_eq!(address, "10.10.100.201:7000");
+    }
+
+    #[test]
+    fn caret_editing_respects_unicode_and_limits() {
+        let text = "小米";
+        assert_eq!(char_to_byte(text, 1), 3);
+        let mut value = String::from(text);
+        let mut caret = 2;
+        backspace(&mut value, &mut caret);
+        assert_eq!(value, "小");
+        assert_eq!(caret, 1);
+        for _ in 0..10 {
+            insert_char(&mut value, &mut caret, 'a', 4);
+        }
+        assert_eq!(value.chars().count(), 4);
     }
 }

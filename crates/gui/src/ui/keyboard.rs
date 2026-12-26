@@ -14,11 +14,15 @@ const VK_LEFT: u32 = 0x25;
 const VK_UP: u32 = 0x26;
 const VK_RIGHT: u32 = 0x27;
 const VK_DOWN: u32 = 0x28;
+const VK_HOME: u32 = 0x24;
+const VK_END: u32 = 0x23;
+const VK_DELETE: u32 = 0x2E;
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, PartialEq, Eq, Debug)]
 pub enum ConfirmAction {
     ResetSettings,
     ForgetDevice(usize),
+    RemoveManual { name: String, key: String },
     ClearHistory,
     RunInstaller,
 }
@@ -46,7 +50,7 @@ impl App {
     }
 
     pub(super) fn ask_confirm(&mut self, action: ConfirmAction) {
-        let (title, message, verb) = match action {
+        let (title, message, verb) = match &action {
             ConfirmAction::ResetSettings => (
                 t("confirm.reset.title").to_owned(),
                 t("confirm.reset.message").to_owned(),
@@ -69,7 +73,7 @@ impl App {
                 let name = self
                     .settings
                     .known_devices
-                    .get(i)
+                    .get(*i)
                     .map(|d| d.name.clone())
                     .filter(|n| !n.is_empty())
                     .unwrap_or_else(|| t("access.unknown_device").to_owned());
@@ -79,6 +83,11 @@ impl App {
                     t("confirm.forget.action").to_owned(),
                 )
             }
+            ConfirmAction::RemoveManual { name, .. } => (
+                tf("confirm.manual_remove.title", &[("name", name)]),
+                t("confirm.manual_remove.message").to_owned(),
+                t("confirm.manual_remove.action").to_owned(),
+            ),
         };
         self.combo = None;
         self.anims.remove(&(Id::Modal, 1));
@@ -96,6 +105,7 @@ impl App {
         match confirm.action {
             ConfirmAction::ResetSettings => self.reset_settings(),
             ConfirmAction::ForgetDevice(i) => self.device_action(i, None),
+            ConfirmAction::RemoveManual { name, key } => self.remove_manual_device(&name, &key),
             ConfirmAction::ClearHistory => self.history_clear(),
             ConfirmAction::RunInstaller => self.run_installer(),
         }
@@ -172,6 +182,9 @@ impl App {
                 self.caret_epoch = std::time::Instant::now();
                 return true;
             }
+            if matches!(vk, VK_LEFT | VK_RIGHT | VK_HOME | VK_END | VK_DELETE) {
+                return self.text_edit_key(vk);
+            }
             return false;
         }
         // Typing in a text box: only Tab leaves it; everything else is text.
@@ -185,6 +198,9 @@ impl App {
                 self.focus = None;
                 self.move_focus(shift);
                 return true;
+            }
+            if matches!(vk, VK_LEFT | VK_RIGHT | VK_HOME | VK_END | VK_DELETE) {
+                return self.text_edit_key(vk);
             }
             return false;
         }
@@ -257,6 +273,31 @@ impl App {
             }
             _ => self.click(id),
         }
+    }
+
+    fn text_edit_key(&mut self, vk: u32) -> bool {
+        let Some(id) = self.focus else { return false };
+        let Some(mut text) = self.text_value(id) else { return false };
+        let len = text.chars().count();
+        let mut caret = self.text_caret(id, &text);
+        match vk {
+            VK_LEFT => caret = caret.saturating_sub(1),
+            VK_RIGHT => caret = (caret + 1).min(len),
+            VK_HOME => caret = 0,
+            VK_END => caret = len,
+            VK_DELETE => {
+                super::delete_forward(&mut text, &mut caret);
+                let len = text.chars().count();
+                self.set_text_value(id, text);
+                self.text_carets.insert(id, caret.min(len));
+                self.caret_epoch = std::time::Instant::now();
+                return true;
+            }
+            _ => return false,
+        }
+        self.text_carets.insert(id, caret);
+        self.caret_epoch = std::time::Instant::now();
+        true
     }
 
     fn combo_key(&mut self, kind: ComboKind, vk: u32) -> bool {

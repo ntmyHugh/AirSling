@@ -337,15 +337,12 @@ impl App {
         let refresh_w = self.button_width(t("send.devices.refresh"), Some(glyph::REFRESH));
         let refresh_x = x + w - refresh_w;
         self.button(Id::Refresh, Rect::new(refresh_x, y, refresh_w, 32.0), t("send.devices.refresh"), Some(glyph::REFRESH), Style::Subtle, !self.discovering);
-        let add_w = self.button_width(t("send.devices.manual"), Some(glyph::ADD));
-        let add_x = refresh_x - add_w - 8.0;
-        self.button(Id::ManualOpen, Rect::new(add_x, y, add_w, 32.0), t("send.devices.manual"), Some(glyph::ADD), Style::Subtle, idle);
         if self.discovering {
-            self.spinner(add_x - 18.0, y + 16.0, 8.0, th.accent);
+            self.spinner(refresh_x - 18.0, y + 16.0, 8.0, th.accent);
         }
         y += 42.0;
 
-        if self.devices.is_empty() && self.settings.favorites.is_empty() {
+        if !self.has_scanned_devices() {
             // Same height as a device row, so the list does not jump when the first one appears.
             let rect = Rect::new(x, y, w, 72.0);
             self.card(rect);
@@ -364,7 +361,25 @@ impl App {
             }
             y += rect.h;
         } else {
-            y = self.draw_device_cards(x, y, w);
+            y = self.draw_scanned_cards(x, y, w);
+        }
+        y += 28.0;
+
+        self.section(x, y + 6.0, w, t("send.manual.section"));
+        let add_w = self.button_width(t("send.devices.manual"), Some(glyph::ADD));
+        self.button(Id::ManualOpen, Rect::new(x + w - add_w, y, add_w, 32.0), t("send.devices.manual"), Some(glyph::ADD), Style::Subtle, idle);
+        y += 42.0;
+        if self.has_manual_devices() {
+            y = self.draw_manual_cards(x, y, w);
+        } else {
+            let rect = Rect::new(x, y, w, 56.0);
+            self.card(rect);
+            let cy = rect.y + rect.h / 2.0;
+            let tile = Rect::new(rect.x + 16.0, cy - 16.0, 32.0, 32.0);
+            self.gfx.fill(tile, 8.0, th.text_secondary.alpha(0.1));
+            self.gfx.glyph(glyph::ADD, Font::Icon, tile.x + 16.0, cy, th.text_secondary);
+            self.gfx.text(t("send.manual.empty"), Font::Body, Rect::new(rect.x + 60.0, rect.y, w - 76.0, rect.h), th.text_secondary, Align::Start);
+            y += rect.h;
         }
         y += 28.0;
 

@@ -384,6 +384,7 @@ impl App {
     }
 
     pub(super) fn text_box(&mut self, id: Id, rect: Rect, text: &str, enabled: bool) {
+        self.text_boxes.insert(id, (rect, text.to_owned()));
         let (h, _) = self.interact(id, rect, enabled);
         let th = self.theme;
         let focused = self.focus == Some(id);
@@ -407,7 +408,9 @@ impl App {
         let inner = Rect::new(rect.x + 11.0, rect.y, rect.w - 22.0, rect.h - 1.0);
         self.gfx.text(text, Font::Body, inner, color, Align::Start);
         if focused && self.caret_visible() {
-            let (w, _) = self.gfx.measure(text, Font::Body, 10_000.0, false);
+            let caret = self.text_caret(id, text);
+            let byte = super::char_to_byte(text, caret);
+            let (w, _) = self.gfx.measure(&text[..byte], Font::Body, 10_000.0, false);
             let x = (inner.x + w + 1.0).min(inner.right());
             self.gfx.line(x, rect.y + 8.0, x, rect.bottom() - 9.0, 1.0, th.text);
         }

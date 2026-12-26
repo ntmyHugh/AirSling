@@ -11,8 +11,6 @@ use crate::settings::{ALIAS_MAX_CHARS, Favorite};
 
 const CARD_H: f32 = 72.0;
 const ICON_BUTTON: f32 = 32.0;
-// Room kept at the right of a card for the star and the pencil.
-const TOOLS_W: f32 = 2.0 * ICON_BUTTON + 4.0 + 12.0;
 
 pub(super) struct AliasEdit {
     pub key: String,
@@ -63,10 +61,13 @@ impl App {
         }
     }
 
-    fn rows(&self) -> (Vec<Row>, Vec<Row>) {
+    fn scanned_rows(&self) -> (Vec<Row>, Vec<Row>) {
         let mut favorites: Vec<(String, bool, Row)> = Vec::new();
         let mut others: Vec<(String, Row)> = Vec::new();
         for (i, d) in self.devices.iter().enumerate() {
+            if d.manual {
+                continue;
+            }
             let name = self.shown_name(&d.key, &d.name).to_lowercase();
             if self.settings.is_favorite(&d.key) {
                 favorites.push((name, false, Row::Found(i)));
@@ -84,10 +85,25 @@ impl App {
         (favorites.into_iter().map(|(_, _, r)| r).collect(), others.into_iter().map(|(_, r)| r).collect())
     }
 
-    // Device cards: the favourites group first (also the ones that are not found now), then the rest.
-    pub(super) fn draw_device_cards(&mut self, x: f32, mut y: f32, w: f32) -> f32 {
+    fn manual_rows(&self) -> Vec<usize> {
+        let mut rows: Vec<usize> = self.devices.iter().enumerate().filter(|(_, d)| d.manual).map(|(i, _)| i).collect();
+        rows.sort_by_key(|&i| self.devices[i].name.to_lowercase());
+        rows
+    }
+
+    pub(super) fn has_scanned_devices(&self) -> bool {
+        self.devices.iter().any(|d| !d.manual)
+            || self.settings.favorites.iter().any(|f| !self.devices.iter().any(|d| d.key == f.key))
+    }
+
+    pub(super) fn has_manual_devices(&self) -> bool {
+        self.devices.iter().any(|d| d.manual)
+    }
+
+    // Scanned device cards: the favourites group first (also the ones that are not found now), then the rest.
+    pub(super) fn draw_scanned_cards(&mut self, x: f32, mut y: f32, w: f32) -> f32 {
         let th = self.theme;
-        let (favorites, others) = self.rows();
+        let (favorites, others) = self.scanned_rows();
         let grouped = !favorites.is_empty();
         if grouped {
             self.gfx.text(t("send.favorites.title"), Font::Caption, Rect::new(x + 2.0, y, w, 18.0), th.text_secondary, Align::Start);
@@ -107,21 +123,28 @@ impl App {
         y
     }
 
+    pub(super) fn draw_manual_cards(&mut self, x: f32, mut y: f32, w: f32) -> f32 {
+        for row in self.manual_rows() {
+            y = self.device_card(x, y, w, Row::Found(row));
+        }
+        y
+    }
+
     fn device_card(&mut self, x: f32, y: f32, w: f32, row: Row) -> f32 {
         let th = self.theme;
         let idle = self.mirror == Mirror::Idle;
-        // (key, name on the network, detail line, speaker, device index when found)
-        let (key, real, base_detail, speaker, found) = match row {
+        // (key, name on the network, detail line, speaker, device index when found, manual)
+        let (key, real, base_detail, speaker, found, manual) = match row {
             Row::Found(i) => {
                 let d = &self.devices[i];
-                (d.key.clone(), d.name.clone(), d.detail(), d.speaker, Some(i))
+                (d.key.clone(), d.name.clone(), d.detail(), d.speaker, Some(i), d.manual)
             }
             Row::Offline(i) => {
                 let f = &self.settings.favorites[i];
-                (f.key.clone(), f.name.clone(), String::new(), f.speaker, None)
+                (f.key.clone(), f.name.clone(), String::new(), f.speaker, None, false)
             }
         };
-        let alias = self.settings.alias(&key).map(str::to_owned);
+        let alias = if manual { None } else { self.settings.alias(&key).map(str::to_owned) };
         let title = alias.clone().unwrap_or_else(|| real.clone());
         let detail = match (&alias, found) {
             (Some(_), Some(_)) => [real.as_str(), base_detail.as_str()].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join("  ·  "),
@@ -154,23 +177,30 @@ impl App {
             return y + rect.h + super::GAP;
         }
 
-        let tw = rect.w - 72.0 - 320.0 - TOOLS_W;
+        let tools = if manual { 3.0 } else { 2.0 };
+        let tools_w = tools * ICON_BUTTON + (tools - 1.0) * 4.0 + 12.0;
+        let tw = rect.w - 72.0 - 320.0 - tools_w;
         self.gfx.text(&title, Font::Body, Rect::new(tx, cy - 20.0, tw, 20.0), primary, Align::Start);
         self.gfx.text(&detail, Font::Caption, Rect::new(tx, cy, tw, 18.0), secondary, Align::Start);
 
-        // Star and pencil, always at the far right.
+        // Star, pencil and (for manual devices) delete, always at the far right.
         let star_rect = Rect::new(right - ICON_BUTTON, cy - ICON_BUTTON / 2.0, ICON_BUTTON, ICON_BUTTON);
         let pencil_rect = Rect::new(star_rect.x - 4.0 - ICON_BUTTON, star_rect.y, ICON_BUTTON, ICON_BUTTON);
         let favorite = self.settings.is_favorite(&key);
-        let (star_id, edit_id) = match row {
-            Row::Found(i) => (Id::DeviceFav(i), Id::DeviceEdit(i)),
-            Row::Offline(i) => (Id::FavOffline(i), Id::FavOfflineEdit(i)),
+        let (star_id, edit_id, remove_id) = match row {
+            Row::Found(i) if manual => (Id::DeviceFav(i), Id::DeviceManualEdit(i), Some(Id::DeviceRemove(i))),
+            Row::Found(i) => (Id::DeviceFav(i), Id::DeviceEdit(i), None),
+            Row::Offline(i) => (Id::FavOffline(i), Id::FavOfflineEdit(i), None),
         };
         let star_color = if favorite { th.accent } else { th.text_secondary };
-        self.icon_button(star_id, star_rect, if favorite { glyph::STAR_FILL } else { glyph::STAR }, star_color);
-        self.icon_button(edit_id, pencil_rect, glyph::EDIT, th.text_secondary);
+        self.icon_button(star_id, star_rect, if favorite { glyph::STAR_FILL } else { glyph::STAR }, star_color, true);
+        self.icon_button(edit_id, pencil_rect, glyph::EDIT, th.text_secondary, !manual || idle);
+        if let Some(remove_id) = remove_id {
+            let remove_rect = Rect::new(pencil_rect.x - 4.0 - ICON_BUTTON, star_rect.y, ICON_BUTTON, ICON_BUTTON);
+            self.icon_button(remove_id, remove_rect, glyph::DELETE, th.text_secondary, idle);
+        }
 
-        let right = right - TOOLS_W + 4.0;
+        let right = right - tools_w + 4.0;
         if unavailable {
             let label = t("send.favorites.unavailable");
             let (lw, _) = self.gfx.measure(label, Font::Body, 400.0, false);
@@ -205,13 +235,13 @@ impl App {
     }
 
     // A square subtle button with only a glyph, like the ones in WinUI command bars.
-    pub(super) fn icon_button(&mut self, id: Id, rect: Rect, icon: char, color: Color) {
-        let (hover, pressed) = self.interact(id, rect, true);
+    pub(super) fn icon_button(&mut self, id: Id, rect: Rect, icon: char, color: Color, enabled: bool) {
+        let (hover, pressed) = self.interact(id, rect, enabled);
         let th = self.theme;
         let fill = if pressed { th.subtle_pressed } else { th.subtle_hover.alpha(hover) };
         self.gfx.fill(rect, 4.0, fill);
         self.hc_hover(rect, 4.0, hover);
-        let color = if pressed { color.alpha(0.7) } else { color };
+        let color = if !enabled { color.alpha(0.4) } else if pressed { color.alpha(0.7) } else { color };
         self.gfx.glyph(icon, Font::Icon, rect.x + rect.w / 2.0, rect.y + rect.h / 2.0, color);
     }
 
@@ -246,6 +276,18 @@ impl App {
                     self.start_alias(key);
                 }
             }
+            Id::DeviceManualEdit(i) => self.open_edit_manual(i),
+            Id::DeviceRemove(i) => {
+                if self.mirror == Mirror::Idle
+                    && let Some((name, key)) = self
+                        .devices
+                        .get(i)
+                        .filter(|d| d.manual)
+                        .map(|d| (d.device.instance.clone(), d.key.clone()))
+                {
+                    self.ask_confirm(super::keyboard::ConfirmAction::RemoveManual { name, key });
+                }
+            }
             Id::FavOfflineEdit(i) => {
                 if let Some(key) = self.settings.favorites.get(i).map(|f| f.key.clone()) {
                     self.start_alias(key);
@@ -269,6 +311,7 @@ impl App {
 
     fn start_alias(&mut self, key: String) {
         let text = self.settings.alias(&key).unwrap_or_default().to_owned();
+        self.text_carets.insert(Id::AliasBox, text.chars().count());
         self.alias_edit = Some(AliasEdit { key, text });
         self.focus = Some(Id::AliasBox);
         self.kb_focus = Some(Id::AliasBox);
@@ -280,11 +323,13 @@ impl App {
             self.settings.set_alias(&edit.key, &edit.text);
             self.settings.save();
         }
+        self.text_carets.remove(&Id::AliasBox);
         self.end_alias_focus();
     }
 
     pub(super) fn cancel_alias(&mut self) {
         self.alias_edit = None;
+        self.text_carets.remove(&Id::AliasBox);
         self.end_alias_focus();
     }
 
@@ -295,26 +340,39 @@ impl App {
     }
 
     pub(super) fn alias_char(&mut self, c: char) {
-        let Some(edit) = self.alias_edit.as_mut() else { return };
         match c {
-            '\u{8}' => {
-                edit.text.pop();
+            '\u{8}' => {}
+            '\r' => {
+                self.commit_alias();
+                return;
             }
-            '\r' => self.commit_alias(),
-            '\u{1b}' => self.cancel_alias(),
-            '\t' => {}
-            c if !c.is_control() && edit.text.chars().count() < ALIAS_MAX_CHARS => edit.text.push(c),
+            '\u{1b}' => {
+                self.cancel_alias();
+                return;
+            }
+            '\t' => return,
+            c if c.is_control() => return,
             _ => {}
         }
+        let Some(mut text) = self.text_value(Id::AliasBox) else { return };
+        let mut caret = self.text_caret(Id::AliasBox, &text);
+        if c == '\u{8}' {
+            super::backspace(&mut text, &mut caret);
+        } else {
+            super::insert_char(&mut text, &mut caret, c, ALIAS_MAX_CHARS);
+        }
+        self.set_text_value(Id::AliasBox, text);
+        self.text_carets.insert(Id::AliasBox, caret);
+        self.caret_epoch = Instant::now();
     }
 
-    pub(super) fn alias_paste(&mut self, text: &str) {
-        let Some(edit) = self.alias_edit.as_mut() else { return };
-        for c in text.chars().filter(|c| !c.is_control()) {
-            if edit.text.chars().count() < ALIAS_MAX_CHARS {
-                edit.text.push(c);
-            }
-        }
+    pub(super) fn alias_paste(&mut self, pasted: &str) {
+        let Some(mut text) = self.text_value(Id::AliasBox) else { return };
+        let mut caret = self.text_caret(Id::AliasBox, &text);
+        super::insert_str(&mut text, &mut caret, pasted, ALIAS_MAX_CHARS);
+        self.set_text_value(Id::AliasBox, text);
+        self.text_carets.insert(Id::AliasBox, caret);
+        self.caret_epoch = Instant::now();
     }
 
     pub fn preview_alias(&mut self, on: bool) {
@@ -337,7 +395,7 @@ impl App {
             let device = airsling_core::mdns::DiscoveredDevice {
                 instance: instance.to_owned(),
                 service_type: String::from("_airplay._tcp"),
-                host: String::new(),
+                host: String::from("device.local"),
                 addrs: vec![address.parse().unwrap()],
                 port: 7000,
                 txt: [("deviceid".to_owned(), id.to_owned()), ("model".to_owned(), model.to_owned())].into_iter().collect(),
@@ -348,6 +406,7 @@ impl App {
                 speaker: model.starts_with("AudioAccessory"),
                 model: super::friendly_model(model),
                 address: address.to_owned(),
+                manual: false,
                 device,
             }
         };

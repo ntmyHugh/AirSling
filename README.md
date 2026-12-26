@@ -177,8 +177,9 @@ delta = 10.10.100.201:47000
 ```
 
 Use the AirPlay port shown by the TV's mDNS record (7000 if omitted). The **Add by IP** dialog asks
-for a name and `IP[:port]`; saving it refreshes the Send list without mDNS. Lines starting with `#`
-in the file are comments.
+for a name and `IP[:port]`; saving it refreshes the Send list without mDNS. Manual devices appear in
+their own **Manual devices** section on the Send page, where they can be renamed, have their address
+changed, or be removed. Lines starting with `#` in the file are comments.
 
 ---
 

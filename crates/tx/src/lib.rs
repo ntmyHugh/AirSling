@@ -43,15 +43,7 @@ pub async fn discover(timeout: Duration) -> Result<Vec<DiscoveredDevice>> {
         merged.entry(normalized_id(&device)).or_insert(device);
     }
     let mut devices: Vec<_> = merged.into_values().collect();
-    for device in manual_devices() {
-        let already_known = devices.iter().any(|known| {
-            known.display_name().eq_ignore_ascii_case(device.display_name())
-                || (known.port == device.port && known.addrs.iter().any(|addr| device.addrs.contains(addr)))
-        });
-        if !already_known {
-            devices.push(device);
-        }
-    }
+    devices.extend(manual_devices());
     devices.sort_by(|a, b| {
         a.display_name()
             .to_lowercase()
@@ -145,6 +137,92 @@ pub fn add_manual_device(name: &str, endpoint: &str) -> Result<DiscoveredDevice>
     }
     std::fs::write(path, updated)?;
     Ok(device)
+}
+
+// Renames and/or changes the endpoint of an existing manual device, keeping comments and order.
+pub fn update_manual_device(old_name: &str, new_name: &str, endpoint: &str) -> Result<DiscoveredDevice> {
+    let old_name = old_name.trim();
+    let new_name = new_name.trim();
+    let endpoint = endpoint.trim();
+    if old_name.is_empty() {
+        return Err(airsling_core::Error::protocol("nombre manual no válido"));
+    }
+    let device = parse_manual_device(new_name, endpoint)
+        .ok_or_else(|| airsling_core::Error::protocol("nombre o dirección manual no válidos"))?;
+    let path = manual_devices_file()?;
+    let current = std::fs::read_to_string(&path).unwrap_or_default();
+    let updated = update_manual_device_text(&current, old_name, new_name, endpoint)?;
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
+    std::fs::write(path, updated)?;
+    Ok(device)
+}
+
+fn manual_line_name(line: &str) -> Option<&str> {
+    let trimmed = line.trim();
+    if trimmed.is_empty() || trimmed.starts_with('#') {
+        return None;
+    }
+    trimmed.split_once('=').map(|(name, _)| name.trim())
+}
+
+fn update_manual_device_text(current: &str, old_name: &str, new_name: &str, endpoint: &str) -> Result<String> {
+    if !old_name.eq_ignore_ascii_case(new_name)
+        && current.lines().filter_map(manual_line_name).any(|name| name.eq_ignore_ascii_case(new_name))
+    {
+        return Err(airsling_core::Error::protocol("ya existe un dispositivo manual con ese nombre"));
+    }
+    let mut lines = Vec::new();
+    let mut replaced = false;
+    for line in current.lines() {
+        if manual_line_name(line).is_some_and(|name| name.eq_ignore_ascii_case(old_name)) {
+            if !replaced {
+                lines.push(format!("{new_name} = {endpoint}"));
+                replaced = true;
+            }
+            continue;
+        }
+        lines.push(line.to_owned());
+    }
+    if !replaced {
+        return Err(airsling_core::Error::protocol("el dispositivo manual no existe"));
+    }
+    Ok(if lines.is_empty() { String::new() } else { lines.join("\n") + "\n" })
+}
+
+// Removes every manual entry whose name matches (case-insensitively). Returns whether the file
+// changed; comments and the remaining entries are kept.
+pub fn remove_manual_device(name: &str) -> Result<bool> {
+    let name = name.trim();
+    if name.is_empty() {
+        return Ok(false);
+    }
+    let path = manual_devices_file()?;
+    let current = match std::fs::read_to_string(&path) {
+        Ok(text) => text,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(false),
+        Err(e) => return Err(e.into()),
+    };
+    let (updated, removed) = remove_manual_device_text(&current, name);
+    if removed {
+        std::fs::write(path, updated)?;
+    }
+    Ok(removed)
+}
+
+fn remove_manual_device_text(current: &str, name: &str) -> (String, bool) {
+    let mut lines = Vec::new();
+    let mut removed = false;
+    for line in current.lines() {
+        if manual_line_name(line).is_some_and(|existing| existing.eq_ignore_ascii_case(name)) {
+            removed = true;
+            continue;
+        }
+        lines.push(line.to_owned());
+    }
+    let updated = if lines.is_empty() { String::new() } else { lines.join("\n") + "\n" };
+    (updated, removed)
 }
 
 fn upsert_manual_device_text(current: &str, name: &str, endpoint: &str) -> String {
@@ -272,5 +350,33 @@ mod tests {
         assert!(!after.contains("10.10.100.201"));
         assert!(after.contains("other = 10.0.0.9:7000"));
         assert_eq!(after.matches("DELTA =").count(), 1);
+    }
+
+    #[test]
+    fn remove_manual_device_deletes_matching_entry_and_keeps_the_rest() {
+        let before = "# TVs\ndelta = 10.10.100.201:47000\nother = 10.0.0.9:7000\nDELTA = 10.10.100.202:47000\n";
+        let (after, removed) = remove_manual_device_text(before, "Delta");
+        assert!(removed);
+        assert!(after.contains("# TVs"));
+        assert!(after.contains("other = 10.0.0.9:7000"));
+        assert!(!after.to_ascii_lowercase().contains("delta"));
+        let (unchanged, removed) = remove_manual_device_text(&after, "missing");
+        assert!(!removed);
+        assert_eq!(unchanged, after);
+    }
+
+    #[test]
+    fn update_manual_device_renames_and_changes_endpoint() {
+        let before = "# TVs\ndelta = 10.10.100.101\nother = 10.0.0.9:7000\n";
+        let after = update_manual_device_text(before, "delta", "Delta TV", "10.10.100.201:47000").unwrap();
+        assert!(after.contains("# TVs"));
+        assert!(after.contains("Delta TV = 10.10.100.201:47000"));
+        assert!(after.contains("other = 10.0.0.9:7000"));
+        assert!(!after.contains("10.10.100.101"));
+        assert!(update_manual_device_text(&after, "Delta TV", "other", "10.0.0.8:7000").is_err());
+        assert!(update_manual_device_text(&after, "missing", "tv", "10.0.0.8:7000").is_err());
+        let same = update_manual_device_text(&after, "delta tv", "Delta TV", "10.10.100.202:47000").unwrap();
+        assert!(same.contains("Delta TV = 10.10.100.202:47000"));
+        assert_eq!(same.matches("Delta TV =").count(), 1);
     }
 }
